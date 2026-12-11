@@ -1,0 +1,21 @@
+.panel {
+	position: relative;
+	border: 1px solid var(--color-grid);
+	border-radius: 0.6em;
+	padding: 1lh 2ch 0.75lh;
+	background: color-mix(in srgb, var(--color-abyss) 88%, transparent);
+}
+
+.title {
+	position: absolute;
+	top: 0;
+	left: 1.5ch;
+	transform: translateY(-50%);
+	margin: 0;
+	padding: 0 1ch;
+	background: var(--color-abyss);
+	color: var(--color-mist);
+	font-size: inherit;
+	font-weight: 400;
+	line-height: 1;
+}

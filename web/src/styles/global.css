@@ -1,0 +1,79 @@
+@import "./tokens.gen.css";
+
+@font-face {
+	font-family: "JetBrains Mono";
+	src: url("../fonts/jetbrains-mono-400.woff2") format("woff2");
+	font-weight: 400;
+	font-display: swap;
+}
+@font-face {
+	font-family: "JetBrains Mono";
+	src: url("../fonts/jetbrains-mono-700.woff2") format("woff2");
+	font-weight: 700;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Departure Mono";
+	src: url("../fonts/departure-mono-400.woff2") format("woff2");
+	font-weight: 400;
+	font-display: swap;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	color-scheme: dark;
+	background: var(--color-abyss);
+	color: var(--color-foam);
+	font-family: var(--font-mono);
+	font-size: 16px;
+	line-height: 1.25;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+	font-variant-ligatures: none;
+}
+
+body {
+	margin: 0;
+	min-height: 100dvh;
+	/* A faint dot on every character cell: the page sits on the same grid a
+	   terminal does. */
+	background-image: radial-gradient(
+		circle at center,
+		color-mix(in srgb, var(--color-swell) 45%, transparent) 0.5px,
+		transparent 1px
+	);
+	background-size: 1ch 1lh;
+}
+
+::selection {
+	background: var(--color-sonar);
+	color: var(--color-abyss);
+}
+
+:focus-visible {
+	outline: 1px solid var(--color-sonar);
+	outline-offset: 3px;
+}
+
+button {
+	font: inherit;
+	color: inherit;
+}
+
+/* Reduced motion must beat every component style, which is the one place
+   !important is the right tool. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		/* biome-ignore lint/complexity/noImportantStyles: must override all component transitions */
+		animation-duration: 0.01ms !important;
+		/* biome-ignore lint/complexity/noImportantStyles: must override all component transitions */
+		transition-duration: 0.01ms !important;
+	}
+}

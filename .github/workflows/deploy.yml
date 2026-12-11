@@ -1,0 +1,28 @@
+name: deploy
+
+# Production deploys happen on version tags (v1.2.3) once CI is green on the
+# tagged commit. Requires the FLY_API_TOKEN repository secret.
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: flyctl deploy --remote-only --build-arg VERSION=${{ github.ref_name }}
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      - name: Smoke test
+        run: |
+          curl -fsS https://battlesship.sh/healthz | grep -q "${{ github.ref_name }}"

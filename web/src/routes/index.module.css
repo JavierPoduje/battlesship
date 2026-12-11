@@ -1,0 +1,52 @@
+.screen {
+	min-height: 100dvh;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2lh;
+	padding: 3lh 2ch;
+	text-align: center;
+}
+
+.header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: center;
+	gap: 0 2ch;
+}
+
+.wordmark {
+	margin: 0;
+	font-family: var(--font-display);
+	font-weight: 400;
+	font-size: clamp(1.75rem, 5vw, 2.75rem);
+	letter-spacing: 0.02em;
+	color: var(--color-sonar);
+}
+
+.mark {
+	/* The mark is not in Departure Mono; draw it in the grid font. */
+	font-family: var(--font-mono);
+}
+
+.tagline {
+	margin: 0;
+	color: var(--color-mist);
+}
+
+.board {
+	font-size: clamp(1rem, 2.4vw, 1.5rem);
+	text-align: left;
+}
+
+.status {
+	margin: 0;
+	color: var(--color-foam);
+}
+
+.footer {
+	color: var(--color-mist);
+	font-size: 0.8125rem;
+}

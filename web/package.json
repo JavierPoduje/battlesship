@@ -1,0 +1,50 @@
+{
+	"name": "battlesship-web",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@12.28.0",
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"dev": "vite",
+		"build": "tsc -b && vite build",
+		"preview": "vite preview",
+		"typecheck": "tsr generate && tsc -b",
+		"lint": "biome check .",
+		"format": "biome check --write .",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"test:e2e": "playwright test",
+		"fonts": "node scripts/fonts.mjs",
+		"predev": "node scripts/fonts.mjs",
+		"prebuild": "node scripts/fonts.mjs && tsr generate",
+		"pretest": "node scripts/fonts.mjs",
+		"routes": "tsr generate",
+		"postbuild": "node -e \"require('node:fs').writeFileSync('dist/.gitkeep','')\""
+	},
+	"dependencies": {
+		"@tanstack/react-query": "5.108.7",
+		"@tanstack/react-router": "1.171.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.10",
+		"@playwright/test": "1.65.2",
+		"@tanstack/router-cli": "1.168.2",
+		"@tanstack/router-plugin": "1.170.1",
+		"@testing-library/react": "16.3.3",
+		"@types/fontkit": "^2.0.9",
+		"@types/node": "^26.6.12",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"@vitejs/plugin-react": "6.3.1",
+		"fontkit": "^3.0.0",
+		"jsdom": "31.1.0",
+		"subset-font": "^2.10.0",
+		"typescript": "7.0.2",
+		"vite": "8.4.2",
+		"vitest": "5.1.2"
+	}
+}

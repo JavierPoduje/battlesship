@@ -1,0 +1,31 @@
+.command {
+	display: inline-flex;
+	gap: 1ch;
+	align-items: baseline;
+	padding: 0.5lh 2ch;
+	border: 1px solid var(--color-grid);
+	border-radius: 0.6em;
+	background: var(--color-hull);
+	cursor: pointer;
+	transition:
+		border-color 140ms ease-out,
+		background 140ms ease-out;
+}
+
+.command:hover {
+	border-color: var(--color-sonar);
+}
+
+.prompt {
+	color: var(--color-mist);
+}
+
+.text {
+	color: var(--color-foam);
+}
+
+.action {
+	min-width: 8ch;
+	text-align: left;
+	color: var(--color-sonar);
+}

@@ -1,0 +1,84 @@
+<h1 align="center">◈ battlesship</h1>
+
+<p align="center"><b>Naval warfare for terminals and browsers.</b><br>
+A ranked, real-time naval battle game you play from <code>ssh battlesship.sh</code> or from a browser:<br>
+same match, same ratings, either side on either client.</p>
+
+---
+
+> **Status: Phase 0 of 9, foundations.** The binary, both clients' design
+> system and CI are in place; the game itself starts in Phase 1. The full plan
+> is in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+
+<p align="center"><img src="docs/img/web-splash.png" alt="The battlesship web client: a sonar ping rippling across an empty 10×10 sea" width="720"></p>
+
+## The idea
+
+Two people start a game: one in iTerm, one in Chrome. They don't need to know
+or care. The terminal and the browser are two renderings of the same product,
+built from one design source and one protocol.
+
+- **One Go binary** serves SSH ([Wish](https://github.com/charmbracelet/wish) +
+  [Bubble Tea](https://github.com/charmbracelet/bubbletea)), HTTP, WebSocket and
+  the embedded React client. Terminal and browser players meet in the same
+  memory. ([ADR 0001](docs/adr/0001-single-binary.md))
+- **One design source.** [`design/tokens.json`](design/tokens.json) and
+  [`design/copy.json`](design/copy.json) generate Go for the terminal and
+  TypeScript + CSS for the web. Every color, glyph and sentence exists once.
+  Glyphs wider than one terminal cell are rejected by the generator, and a web
+  test checks every glyph exists in the subsetted font.
+- **Bit-identical animation.** The sonar ping is one pure function in Go and
+  one in TypeScript, both held to a shared fixture
+  ([`design/fixtures/sonar.json`](design/fixtures/sonar.json)). That test
+  caught a one-ulp floating-point mismatch on the first run (see the note in
+  [`internal/tui/sonar.go`](internal/tui/sonar.go)).
+- **Planned:** Glicko-2 ratings, provably fair fleets (SHA-256 commitments
+  checked by both clients), chess clocks, three bots including one that models
+  your ship placement habits, live spectating, replays and a deterministic
+  simulation suite. See the plan.
+
+All screens are mocked at 80×24 in [`design/screens.md`](design/screens.md).
+
+## Run it locally
+
+Requirements: Go (the toolchain in `go.mod` downloads itself), Node 24, pnpm.
+
+```sh
+make setup        # web dependencies + Playwright's Chromium
+make build        # web client → embedded → bin/battlesship
+./bin/battlesship # HTTP on :8080, SSH on :2222
+make ssh          # in another terminal
+```
+
+`make dev` runs the Go server with live reload alongside Vite on :5173.
+`make check` runs everything CI runs. `make help` lists the rest.
+
+## Layout
+
+```
+cmd/battlesship   the server: SSH + HTTP + embedded web client
+cmd/gen           design/*.json → Go, TypeScript, CSS
+design/           tokens, copy, screen mocks, cross-language fixtures
+internal/design   generated tokens for Go
+internal/sshserver Wish server: limits, logging, commands, TUI routing
+internal/server   HTTP: SPA serving, security headers, health
+internal/tui      Bubble Tea screens
+web/              React 19 + Vite + TanStack Router client
+docs/adr/         architecture decision records
+```
+
+## Tests
+
+- Go: unit tests, TUI golden snapshots at 80×24 / 120×36 in Unicode and ASCII
+  (`make golden` to update), a full Bubble Tea program loop via teatest, and
+  race detection.
+- Web: Vitest (sonar parity, font coverage) and Playwright against the real
+  binary on desktop and mobile.
+- CI: generated-file freshness, golangci-lint, govulncheck, Biome, `tsc`, the
+  Docker image build. Web dependencies must be at least 24 hours old
+  (`web/pnpm-workspace.yaml`).
+
+## License
+
+MIT. Fonts: JetBrains Mono and Departure Mono, both SIL Open Font License
+(see `web/fonts-src/`). Not affiliated with Hasbro.

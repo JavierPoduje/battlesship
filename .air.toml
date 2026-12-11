@@ -1,0 +1,12 @@
+root = "."
+tmp_dir = ".data/air"
+
+[build]
+  cmd = "go build -o .data/air/battlesship ./cmd/battlesship"
+  bin = ".data/air/battlesship"
+  include_ext = ["go"]
+  exclude_dir = ["web", ".data", "node_modules", "bin"]
+  delay = 300
+
+[log]
+  time = false

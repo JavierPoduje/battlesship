@@ -1,0 +1,79 @@
+{
+  "$comment": "Every user-facing string shared by the terminal and the web. Placeholders use {name}. `make gen` emits Go and TS. Keep the voice: terse, nautical, a little dry.",
+  "app.name": "battlesship",
+  "app.tagline": "Naval warfare for terminals and browsers.",
+  "app.sshCommand": "ssh battlesship.sh",
+  "app.notAffiliated": "Not affiliated with Hasbro.",
+
+  "presence.online": "{count} online",
+  "presence.atSea": "{count} at sea",
+  "presence.terminalShare": "{percent}% in a terminal",
+
+  "menu.quickPlay": "Quick play",
+  "menu.ranked": "Ranked",
+  "menu.vsBot": "Play a bot",
+  "menu.room": "Private room",
+  "menu.watch": "Watch live",
+  "menu.leaderboard": "Leaderboard",
+  "menu.profile": "Profile",
+  "menu.help": "Help",
+
+  "board.yours": "YOUR WATERS",
+  "board.enemy": "ENEMY WATERS",
+  "board.theirFleet": "THEIR FLEET",
+  "board.yourFleet": "YOUR FLEET",
+
+  "ship.carrier": "Carrier",
+  "ship.dreadnought": "Dreadnought",
+  "ship.cruiser": "Cruiser",
+  "ship.submarine": "Submarine",
+  "ship.destroyer": "Destroyer",
+  "ship.sunk": "sunk",
+
+  "shot.miss": "{cell}: splash. Nothing but water.",
+  "shot.hit": "{cell}: direct hit. Something big is under there.",
+  "shot.sunk": "{cell}: their {ship} is going down.",
+  "shot.incomingMiss": "They fired at {cell}. Missed.",
+  "shot.incomingHit": "They hit your {ship} at {cell}.",
+  "shot.incomingSunk": "Your {ship} is lost.",
+
+  "turn.yours": "Your shot, captain.",
+  "turn.theirs": "Waiting for {name}…",
+
+  "placement.title": "Deploy your fleet",
+  "placement.hint": "Place every ship. Ships may touch, never overlap.",
+  "placement.ready": "Fleet deployed. Waiting for the enemy…",
+
+  "end.win": "Victory. The sea is yours.",
+  "end.loss": "Defeat. Your fleet rests on the seabed.",
+  "end.verified": "Fleet verified",
+  "end.verifyFailed": "Fleet commitment did not match. This should never happen; it has been reported.",
+
+  "queue.searching": "Searching for a captain within {range} of {rating}…",
+  "queue.botFallback": "No captains nearby. A bot is taking the helm.",
+
+  "conn.continuedWeb": "Continued in browser.",
+  "conn.continuedTerminal": "Continued in terminal.",
+  "conn.opponentLeft": "{name} disconnected · {time} on their clock",
+  "conn.restarting": "The server is restarting for an update. Back in a moment.",
+
+  "term.tooSmall": "Make me bigger: battlesship needs {cols}×{rows}, you have {w}×{h}.",
+
+  "keys.aim": "aim",
+  "keys.fire": "fire",
+  "keys.rotate": "rotate",
+  "keys.auto": "auto-place",
+  "keys.emote": "emote",
+  "keys.resign": "resign",
+  "keys.help": "help",
+  "keys.quit": "quit",
+  "keys.back": "back",
+  "keys.select": "select",
+
+  "emote.gg": "gg",
+  "emote.niceShot": "nice shot",
+  "emote.close": "close one",
+  "emote.salute": "o7",
+
+  "splash.comingSoon": "The fleet is still in dry dock. Battles open soon."
+}

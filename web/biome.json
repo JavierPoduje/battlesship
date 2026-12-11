@@ -1,0 +1,17 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"files": {
+		"includes": [
+			"**",
+			"!dist",
+			"!src/routeTree.gen.ts",
+			"!src/design/*.gen.ts",
+			"!src/styles/*.gen.css",
+			"!test-results",
+			"!playwright-report"
+		]
+	},
+	"formatter": { "indentStyle": "tab", "lineWidth": 110 },
+	"linter": { "enabled": true, "rules": { "preset": "recommended" } },
+	"assist": { "actions": { "source": { "organizeImports": "on" } } }
+}

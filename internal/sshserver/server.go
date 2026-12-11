@@ -1,0 +1,214 @@
+// Package sshserver serves battlesship over SSH: interactive sessions get the
+// Bubble Tea client, sessions with a command (`ssh battlesship.sh version`)
+// get plain text that can be piped.
+package sshserver
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"hash/fnv"
+	"log/slog"
+	"net"
+	"strings"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/ssh"
+	"charm.land/wish/v2"
+	"charm.land/wish/v2/bubbletea"
+	"charm.land/wish/v2/ratelimiter"
+	"charm.land/wish/v2/recover"
+	gossh "golang.org/x/crypto/ssh"
+	"golang.org/x/time/rate"
+
+	"github.com/JavierPoduje/battlesship/internal/design"
+	"github.com/JavierPoduje/battlesship/internal/tui"
+)
+
+// Config holds everything the SSH server needs from the environment.
+type Config struct {
+	Addr string
+	// HostKeyPEM is the server's private host key. In production it comes
+	// from a secret, so the fingerprint never changes across deploys.
+	HostKeyPEM []byte
+	// HostKeyPath is used in development: generated on first run, then reused.
+	HostKeyPath string
+	Version     string
+	MaxPerIP    int
+	MaxTotal    int
+	Logger      *slog.Logger
+}
+
+// Server wraps the Wish server with battlesship's middleware.
+type Server struct {
+	cfg     Config
+	ssh     *ssh.Server
+	limiter *connLimiter
+	log     *slog.Logger
+}
+
+// New builds the server; call ListenAndServe to start it.
+func New(cfg Config) (*Server, error) {
+	if cfg.MaxPerIP == 0 {
+		cfg.MaxPerIP = 5
+	}
+	if cfg.MaxTotal == 0 {
+		cfg.MaxTotal = 5000
+	}
+	if cfg.Logger == nil {
+		cfg.Logger = slog.Default()
+	}
+	s := &Server{cfg: cfg, limiter: newConnLimiter(cfg.MaxPerIP, cfg.MaxTotal), log: cfg.Logger.With("component", "ssh")}
+
+	var hostKey ssh.Option
+	switch {
+	case len(cfg.HostKeyPEM) > 0:
+		hostKey = wish.WithHostKeyPEM(cfg.HostKeyPEM)
+	case cfg.HostKeyPath != "":
+		hostKey = wish.WithHostKeyPath(cfg.HostKeyPath)
+	default:
+		return nil, errors.New("sshserver: a host key is required (HostKeyPEM or HostKeyPath)")
+	}
+
+	srv, err := wish.NewServer(
+		wish.WithAddress(cfg.Addr),
+		hostKey,
+		wish.WithVersion("battlesship"),
+		// Every key is welcome: an unknown key is a guest who may later claim
+		// a callsign. Clients without a key fall back to keyboard-interactive
+		// and play as a guest.
+		wish.WithPublicKeyAuth(func(ssh.Context, ssh.PublicKey) bool { return true }),
+		wish.WithKeyboardInteractiveAuth(func(ssh.Context, gossh.KeyboardInteractiveChallenge) bool { return true }),
+		wish.WithIdleTimeout(30*time.Minute),
+		wish.WithMaxTimeout(6*time.Hour),
+		// Middleware runs last-to-first: recover wraps everything.
+		wish.WithMiddleware(
+			s.route(),
+			ratelimiter.Middleware(ratelimiter.NewRateLimiter(rate.Every(time.Second), 10, 10_000)),
+			s.logSessions(),
+			recover.Middleware(),
+		),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("sshserver: %w", err)
+	}
+	srv.ConnCallback = func(_ ssh.Context, conn net.Conn) net.Conn { return s.limiter.wrap(conn) }
+	srv.HandshakeTimeout = 10 * time.Second
+	s.ssh = srv
+	return s, nil
+}
+
+// ListenAndServe blocks until the server stops. A clean shutdown returns nil.
+func (s *Server) ListenAndServe() error {
+	s.log.Info("listening", "addr", s.cfg.Addr)
+	err := s.ssh.ListenAndServe()
+	if errors.Is(err, ssh.ErrServerClosed) {
+		return nil
+	}
+	return err
+}
+
+// Shutdown stops accepting connections and waits for sessions to end or ctx
+// to expire, then closes whatever is left.
+func (s *Server) Shutdown(ctx context.Context) error {
+	err := s.ssh.Shutdown(ctx)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return s.ssh.Close()
+	}
+	return err
+}
+
+// route sends interactive sessions to the TUI and commands to text handlers.
+func (s *Server) route() wish.Middleware {
+	tuiMW := bubbletea.Middleware(func(sess ssh.Session) (tea.Model, []tea.ProgramOption) {
+		return tui.NewSplash(tui.Options{ASCII: wantsASCII(sess), Seed: sessionSeed(sess)}), nil
+	})
+	return func(next ssh.Handler) ssh.Handler {
+		interactive := tuiMW(next)
+		return func(sess ssh.Session) {
+			args := sess.Command()
+			_, _, hasPTY := sess.Pty()
+			if hasPTY && (len(args) == 0 || (len(args) == 1 && args[0] == "ascii")) {
+				interactive(sess)
+				return
+			}
+			s.command(sess, args)
+			next(sess)
+		}
+	}
+}
+
+// command answers non-interactive invocations. Output is plain text with no
+// escape codes, so it is safe to pipe.
+func (s *Server) command(sess ssh.Session, args []string) {
+	name := ""
+	if len(args) > 0 {
+		name = args[0]
+	}
+	switch name {
+	case "version":
+		wish.Println(sess, "battlesship "+s.cfg.Version)
+	case "", "help":
+		wish.Println(sess, help())
+	default:
+		wish.Errorln(sess, fmt.Sprintf("unknown command %q\n\n%s", name, help()))
+		_ = sess.Exit(2)
+		return
+	}
+	_ = sess.Exit(0)
+}
+
+func help() string {
+	return strings.Join([]string{
+		design.Copy.AppName() + " · " + design.Copy.AppTagline(),
+		"",
+		"  " + design.Copy.AppSshCommand() + "            play (needs a terminal: ssh -t)",
+		"  " + design.Copy.AppSshCommand() + " ascii      play with plain ASCII glyphs",
+		"  " + design.Copy.AppSshCommand() + " version    print the server version",
+		"  " + design.Copy.AppSshCommand() + " help       this message",
+	}, "\n")
+}
+
+// logSessions records one line per session with its duration.
+func (s *Server) logSessions() wish.Middleware {
+	return func(next ssh.Handler) ssh.Handler {
+		return func(sess ssh.Session) {
+			start := time.Now()
+			_, _, pty := sess.Pty()
+			attrs := []any{
+				"remote", remoteIP(sess.RemoteAddr()),
+				"client", sess.Context().ClientVersion(),
+				"pty", pty,
+				"command", strings.Join(sess.Command(), " "),
+			}
+			if key := sess.PublicKey(); key != nil {
+				attrs = append(attrs, "key", gossh.FingerprintSHA256(key))
+			}
+			s.log.Info("session start", attrs...)
+			next(sess)
+			s.log.Info("session end", append(attrs, "duration", time.Since(start).Round(time.Millisecond))...)
+		}
+	}
+}
+
+// wantsASCII honours an explicit `ascii` argument and terminals known to lack
+// the Unicode glyphs.
+func wantsASCII(sess ssh.Session) bool {
+	if args := sess.Command(); len(args) == 1 && args[0] == "ascii" {
+		return true
+	}
+	pty, _, _ := sess.Pty()
+	switch pty.Term {
+	case "dumb", "linux", "vt100", "vt220":
+		return true
+	}
+	return false
+}
+
+// sessionSeed gives each session a different but reproducible animation.
+func sessionSeed(sess ssh.Session) uint64 {
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(sess.Context().SessionID()))
+	return h.Sum64()
+}

@@ -1,0 +1,28 @@
+import { expect, test } from "@playwright/test";
+
+test("splash shows the brand, the sonar board and the ssh command", async ({ page }) => {
+	const errors: string[] = [];
+	page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+	page.on("pageerror", (e) => errors.push(e.message));
+
+	await page.goto("/");
+	await expect(page.getByRole("heading", { level: 1 })).toContainText("battlesship");
+	await expect(page.getByRole("region", { name: "ENEMY WATERS" })).toBeVisible();
+	await expect(page.getByRole("button", { name: /ssh battlesship\.sh/ })).toBeVisible();
+
+	// Fonts are self-hosted and must actually load (a CSP or path mistake
+	// would silently fall back to a system font and break the grid).
+	const loaded = await page.evaluate(async () => {
+		await document.fonts.ready;
+		return ["JetBrains Mono", "Departure Mono"].map((f) => document.fonts.check(`16px "${f}"`));
+	});
+	expect(loaded).toEqual([true, true]);
+
+	await page.screenshot({ path: `test-results/splash-${test.info().project.name}.png`, fullPage: true });
+	expect(errors).toEqual([]);
+});
+
+test("client routes fall back to the app, unknown assets 404", async ({ request }) => {
+	expect((await request.get("/leaderboard")).status()).toBe(200);
+	expect((await request.get("/assets/nope.js")).status()).toBe(404);
+});
