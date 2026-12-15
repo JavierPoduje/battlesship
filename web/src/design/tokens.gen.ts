@@ -169,6 +169,7 @@ export const copy = {
   keysAim: "aim",
   keysAuto: "auto-place",
   keysBack: "back",
+  keysBrowser: "open in browser",
   keysClaim: "claim",
   keysClock: "clock",
   keysCloseRoom: "close room",
@@ -215,6 +216,9 @@ export const copy = {
   menuVsBot: "Play a bot",
   menuWatch: "Watch live",
   menuYou: "YOU",
+  openExpires: "single use · expires in 2 minutes",
+  openScan: (p: { name: Param }) => `Scan this, or open the link. It signs that browser in as ${p.name}.`,
+  openTitle: "OPEN IN BROWSER",
   placementDeployBy: (p: { time: Param }) => `${p.time} to deploy`,
   placementDeployed: "deployed",
   placementDeploying: "deploying…",
@@ -256,4 +260,5 @@ export const copy = {
   youGuest: (p: { name: Param }) => `${p.name} · c claim a callsign`,
   youGuestNoKey: (p: { name: Param }) => `${p.name} · connect with an SSH key to claim a callsign`,
   youUnrated: "unrated",
+  youWelcomeBack: (p: { name: Param }) => `Welcome back, ${p.name}.`,
 } as const;
