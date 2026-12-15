@@ -250,7 +250,6 @@ export const copy = {
   shotIncomingSunk: (p: { ship: Param }) => `Your ${p.ship} is lost.`,
   shotMiss: (p: { cell: Param }) => `${p.cell}: splash. Nothing but water.`,
   shotSunk: (p: { cell: Param; ship: Param }) => `${p.cell}: their ${p.ship} is going down.`,
-  splashComingSoon: "The fleet is still in dry dock. Battles open soon.",
   termTooSmall: (p: { cols: Param; rows: Param; w: Param; h: Param }) => `Make me bigger: battlesship needs ${p.cols}×${p.rows}, you have ${p.w}×${p.h}.`,
   turnTheirs: (p: { name: Param }) => `Waiting for ${p.name}…`,
   turnYours: "Your shot, captain.",

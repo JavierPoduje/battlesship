@@ -1,5 +1,5 @@
 // Package server is the HTTP side of battlesship: the embedded web client,
-// health checks and (later) the REST API and WebSocket endpoint.
+// health checks, the WebSocket game endpoint and (later) the REST API.
 package server
 
 import (
@@ -11,6 +11,8 @@ import (
 	"path"
 	"strings"
 	"time"
+
+	"github.com/JavierPoduje/battlesship/internal/hub"
 )
 
 // Config holds what the HTTP server needs.
@@ -19,6 +21,7 @@ type Config struct {
 	Version string
 	Static  fs.FS
 	Logger  *slog.Logger
+	Hub     *hub.Hub // nil: no game endpoint (tests of static serving)
 }
 
 // Server is the HTTP server.
@@ -38,6 +41,9 @@ func New(cfg Config) *Server {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("ok " + cfg.Version + "\n"))
 	})
+	if cfg.Hub != nil {
+		mux.Handle("GET /ws", wsHandler(cfg.Hub))
+	}
 	mux.Handle("GET /", spa(cfg.Static))
 
 	return &Server{
@@ -130,6 +136,10 @@ func (r *statusRecorder) WriteHeader(code int) {
 	r.status = code
 	r.ResponseWriter.WriteHeader(code)
 }
+
+// Unwrap lets http.ResponseController and the WebSocket upgrade reach the
+// connection underneath.
+func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
 
 func logRequests(log *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

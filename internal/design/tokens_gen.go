@@ -839,11 +839,6 @@ func (copyTable) ShotSunk(cell string, ship string) string {
 	return cell + ": their " + ship + " is going down."
 }
 
-// SplashComingSoon is "splash.comingSoon".
-func (copyTable) SplashComingSoon() string {
-	return "The fleet is still in dry dock. Battles open soon."
-}
-
 // TermTooSmall is "term.tooSmall".
 func (copyTable) TermTooSmall(cols string, rows string, w string, h string) string {
 	return "Make me bigger: battlesship needs " + cols + "×" + rows + ", you have " + w + "×" + h + "."

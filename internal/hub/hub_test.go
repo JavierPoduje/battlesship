@@ -207,6 +207,13 @@ func TestRoomsAndSpectators(t *testing.T) {
 	guest := join(h, clk, proto.Identity{ID: "guest:j", Guest: true}, "web", true)
 	watcher := join(h, clk, proto.Identity{ID: "guest:w", Guest: true}, "web", false)
 	send(h, host, proto.RoomCreate{Mode: "salvo", TC: "2+1"})
+	closed := host.last("room.status").(proto.RoomStatus).Code
+	send(h, host, proto.QueueLeave{})
+	send(h, guest, proto.RoomJoin{Code: closed})
+	if e, _ := guest.last("error").(proto.Error); e.Code != "no_room" {
+		t.Fatalf("joined a closed room: %+v", e)
+	}
+	send(h, host, proto.RoomCreate{Mode: "salvo", TC: "2+1"})
 	code := host.last("room.status").(proto.RoomStatus).Code
 	send(h, host, proto.RoomJoin{Code: code})
 	if e, _ := host.last("error").(proto.Error); e.Code != "own_room" {

@@ -74,6 +74,7 @@ func run() error {
 		Version: version,
 		Static:  web.Dist(),
 		Logger:  log,
+		Hub:     h,
 	})
 
 	g, gctx := errgroup.WithContext(ctx)
