@@ -11,6 +11,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const accountByKey = `-- name: AccountByKey :one
+SELECT a.id, a.handle FROM ssh_keys k JOIN accounts a ON a.id = k.account_id
+WHERE k.fingerprint = $1 AND a.deleted_at IS NULL AND a.banned_at IS NULL
+`
+
+type AccountByKeyRow struct {
+	ID     pgtype.UUID
+	Handle string
+}
+
+func (q *Queries) AccountByKey(ctx context.Context, fingerprint string) (AccountByKeyRow, error) {
+	row := q.db.QueryRow(ctx, accountByKey, fingerprint)
+	var i AccountByKeyRow
+	err := row.Scan(&i.ID, &i.Handle)
+	return i, err
+}
+
 const createAccount = `-- name: CreateAccount :one
 INSERT INTO accounts (handle) VALUES ($1) RETURNING id
 `
@@ -96,6 +113,21 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) error 
 		arg.Kind,
 		arg.Payload,
 	)
+	return err
+}
+
+const insertKey = `-- name: InsertKey :exec
+INSERT INTO ssh_keys (fingerprint, account_id, public_key) VALUES ($1, $2, $3)
+`
+
+type InsertKeyParams struct {
+	Fingerprint string
+	AccountID   pgtype.UUID
+	PublicKey   string
+}
+
+func (q *Queries) InsertKey(ctx context.Context, arg InsertKeyParams) error {
+	_, err := q.db.Exec(ctx, insertKey, arg.Fingerprint, arg.AccountID, arg.PublicKey)
 	return err
 }
 
@@ -318,5 +350,14 @@ func (q *Queries) SaveRating(ctx context.Context, arg SaveRatingParams) error {
 		arg.Won,
 		arg.Lost,
 	)
+	return err
+}
+
+const touchKey = `-- name: TouchKey :exec
+UPDATE ssh_keys SET last_used_at = now() WHERE fingerprint = $1
+`
+
+func (q *Queries) TouchKey(ctx context.Context, fingerprint string) error {
+	_, err := q.db.Exec(ctx, touchKey, fingerprint)
 	return err
 }

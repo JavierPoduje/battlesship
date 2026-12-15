@@ -15,11 +15,13 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
+	"github.com/JavierPoduje/battlesship/internal/auth"
 	"github.com/JavierPoduje/battlesship/internal/game"
 	"github.com/JavierPoduje/battlesship/internal/match"
 	"github.com/JavierPoduje/battlesship/internal/rating"
@@ -100,6 +102,50 @@ func (s *Postgres) CreateAccount(ctx context.Context, handle string) (string, er
 		return "", err
 	}
 	return id.String(), nil
+}
+
+// AccountByKey finds the account an SSH key belongs to.
+func (s *Postgres) AccountByKey(ctx context.Context, fingerprint string) (id, handle string, ok bool, err error) {
+	row, err := s.q.AccountByKey(ctx, fingerprint)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", false, nil
+	}
+	if err != nil {
+		return "", "", false, err
+	}
+	_ = s.q.TouchKey(ctx, fingerprint)
+	return row.ID.String(), row.Handle, true, nil
+}
+
+// Claim creates an account with this callsign and binds the SSH key to it.
+func (s *Postgres) Claim(ctx context.Context, handle, fingerprint, publicKey string) (id string, err error) {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		uid, err := q.CreateAccount(ctx, handle)
+		if isUnique(err) {
+			return auth.ErrCallsignTaken
+		}
+		if err != nil {
+			return err
+		}
+		if err := q.InsertKey(ctx, db.InsertKeyParams{Fingerprint: fingerprint, AccountID: uid, PublicKey: publicKey}); err != nil {
+			if isUnique(err) {
+				return ErrKeyLinked
+			}
+			return err
+		}
+		id = uid.String()
+		return nil
+	})
+	return id, err
+}
+
+// ErrKeyLinked means the SSH key already belongs to an account.
+var ErrKeyLinked = errors.New("this key already belongs to a captain")
+
+func isUnique(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "23505"
 }
 
 // Append persists events in order; the Created event also creates the

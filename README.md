@@ -6,9 +6,15 @@ same match, same ratings, either side on either client.</p>
 
 ---
 
-> **Status: Phase 0 of 9, foundations.** The binary, both clients' design
-> system and CI are in place; the game itself starts in Phase 1. The full plan
-> is in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+> **Status: Phase 3 of 9, playable over SSH.** Play a bot or a friend in the
+> terminal now; the browser client follows in Phase 4. The full plan is in
+> [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+
+```
+ssh battlesship.com              # play: quick match, ranked, a bot, a private room
+ssh battlesship.com join XK4P    # join a friend's room
+ssh battlesship.com ascii        # plain ASCII glyphs
+```
 
 <p align="center"><img src="docs/img/web-splash.png" alt="The battlesship web client: a sonar ping rippling across an empty 10×10 sea" width="720"></p>
 

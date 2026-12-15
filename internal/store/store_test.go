@@ -2,11 +2,13 @@ package store
 
 import (
 	"context"
+	"errors"
 	"math/rand/v2"
 	"os"
 	"testing"
 	"time"
 
+	"github.com/JavierPoduje/battlesship/internal/auth"
 	"github.com/JavierPoduje/battlesship/internal/clock"
 	"github.com/JavierPoduje/battlesship/internal/game"
 	"github.com/JavierPoduje/battlesship/internal/match"
@@ -162,5 +164,37 @@ func TestUnratedForGuests(t *testing.T) {
 	c := play(t, m, cfg, 1)
 	if c.S.End.Deltas != [2]int{} || len(m.Finished) != 0 {
 		t.Fatal("a guest/bot game moved ratings")
+	}
+}
+
+func TestClaim(t *testing.T) {
+	ctx := context.Background()
+	type claimer interface {
+		Claim(context.Context, string, string, string) (string, error)
+		AccountByKey(context.Context, string) (string, string, bool, error)
+	}
+	for name, st := range stores(t) {
+		t.Run(name, func(t *testing.T) {
+			c := st.(claimer)
+			suffix := time.Now().Format("150405.000000")
+			handle, fp := "cl"+suffix[:6]+suffix[7:10], "SHA256:test"+suffix
+			if _, _, ok, _ := c.AccountByKey(ctx, fp); ok {
+				t.Fatal("unknown key found")
+			}
+			id, err := c.Claim(ctx, handle, fp, "ssh-ed25519 AAAA")
+			if err != nil {
+				t.Fatal(err)
+			}
+			gotID, gotHandle, ok, err := c.AccountByKey(ctx, fp)
+			if err != nil || !ok || gotID != id || gotHandle != handle {
+				t.Fatalf("lookup: %v %v %v %v", gotID, gotHandle, ok, err)
+			}
+			if _, err := c.Claim(ctx, handle, fp+"x", ""); !errors.Is(err, auth.ErrCallsignTaken) {
+				t.Fatalf("taken callsign: %v", err)
+			}
+			if _, err := c.Claim(ctx, handle+"x", fp, ""); !errors.Is(err, ErrKeyLinked) {
+				t.Fatalf("linked key: %v", err)
+			}
+		})
 	}
 }

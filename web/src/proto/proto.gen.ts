@@ -4,6 +4,7 @@ export const PROTOCOL_VERSION = 1;
 
 export type ShipKind = "carrier" | "dreadnought" | "cruiser" | "submarine" | "destroyer";
 export type ClientKind = "ssh" | "web" | "bot";
+export type BotName = "dinghy" | "sonar" | "kraken";
 export type Mode = "classic" | "salvo";
 export type TimeControl = "2+1" | "5+3";
 export type Phase = "placement" | "battle" | "finished";
@@ -166,6 +167,12 @@ export interface QueueJoin {
 
 export type QueueLeave = Record<string, never>;
 
+export interface BotPlay {
+	mode: Mode;
+	tc: TimeControl;
+	bot: BotName;
+}
+
 export interface RoomCreate {
 	mode: Mode;
 	tc: TimeControl;
@@ -202,6 +209,7 @@ export interface Ping {
 export type ClientMessage =
 	| { t: "queue.join"; d: QueueJoin }
 	| { t: "queue.leave"; d: QueueLeave }
+	| { t: "bot.play"; d: BotPlay }
 	| { t: "room.create"; d: RoomCreate }
 	| { t: "room.join"; d: RoomJoin }
 	| { t: "place.submit"; d: PlaceSubmit }
@@ -213,7 +221,7 @@ export type ClientMessage =
 
 export type ClientEnvelope = { v: typeof PROTOCOL_VERSION; seq?: number } & ClientMessage;
 
-const clientTypes: ReadonlySet<string> = new Set(["queue.join", "queue.leave", "room.create", "room.join", "place.submit", "fire", "resign", "spectate", "resume", "ping"]);
+const clientTypes: ReadonlySet<string> = new Set(["queue.join", "queue.leave", "bot.play", "room.create", "room.join", "place.submit", "fire", "resign", "spectate", "resume", "ping"]);
 
 export function isClientEnvelope(x: unknown): x is ClientEnvelope {
 	if (typeof x !== "object" || x === null) return false;

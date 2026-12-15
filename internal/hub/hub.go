@@ -193,6 +193,25 @@ func (h *Hub) handle(s *Session, m proto.Message) {
 		h.queue = append(h.queue, t)
 		h.statusLocked(t)
 		h.matchmakeLocked()
+	case proto.BotPlay:
+		mode, tc, err := parseGame(m.Mode, m.TC)
+		var opp bot.Bot
+		for _, b := range bot.All {
+			if b.Name() == m.Bot {
+				opp = b
+			}
+		}
+		if err != nil || opp == nil {
+			h.fail(s, ref, "invalid", "unknown mode, time control or bot")
+			return
+		}
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		if !h.freeLocked(s, ref) {
+			return
+		}
+		h.dequeueLocked(s)
+		h.startLocked([2]*Session{s, h.botLocked(opp)}, mode, tc, false)
 	case proto.QueueLeave:
 		h.mu.Lock()
 		defer h.mu.Unlock()

@@ -45,3 +45,13 @@ INSERT INTO rating_history (account_id, pool, match_id, rating, rd, at) VALUES (
 
 -- name: RatingHistory :many
 SELECT account_id, pool, match_id, rating, rd, at FROM rating_history ORDER BY at, match_id, account_id;
+
+-- name: AccountByKey :one
+SELECT a.id, a.handle FROM ssh_keys k JOIN accounts a ON a.id = k.account_id
+WHERE k.fingerprint = $1 AND a.deleted_at IS NULL AND a.banned_at IS NULL;
+
+-- name: InsertKey :exec
+INSERT INTO ssh_keys (fingerprint, account_id, public_key) VALUES ($1, $2, $3);
+
+-- name: TouchKey :exec
+UPDATE ssh_keys SET last_used_at = now() WHERE fingerprint = $1;
