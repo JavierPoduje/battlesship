@@ -23,6 +23,11 @@
 	font-size: inherit;
 }
 
+.who {
+	color: var(--color-sonar);
+	margin-left: 2ch;
+}
+
 .brand {
 	color: var(--color-sonar);
 	font-weight: 700;
@@ -266,4 +271,44 @@ kbd {
 /* Panel titles stay body-sized even where the board grows. */
 .boardPanel > h2 {
 	font-size: 1rem;
+}
+
+/* ---- account ---- */
+
+.account {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 52ch), 1fr));
+	gap: 1.5lh 2ch;
+	align-items: start;
+}
+
+.list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25lh;
+	overflow-wrap: anywhere;
+}
+
+:where(.screen) .inline {
+	display: inline;
+	width: auto;
+	padding: 0 0 0 1ch;
+	color: var(--color-sonar);
+	text-decoration: underline;
+}
+
+.button {
+	display: inline-block;
+	color: var(--color-abyss);
+	background: var(--color-sonar);
+	padding: 0.25lh 2ch;
+	text-decoration: none;
+	font-weight: 700;
+}
+
+.screen a {
+	color: var(--color-sonar);
 }

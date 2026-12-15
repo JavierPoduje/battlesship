@@ -2,26 +2,37 @@ package sshserver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/ssh"
+	"charm.land/wish/v2"
 	"charm.land/wish/v2/bubbletea"
 	gossh "golang.org/x/crypto/ssh"
 
+	"github.com/JavierPoduje/battlesship/internal/auth"
 	"github.com/JavierPoduje/battlesship/internal/hub"
 	"github.com/JavierPoduje/battlesship/internal/proto"
+	"github.com/JavierPoduje/battlesship/internal/store"
 	"github.com/JavierPoduje/battlesship/internal/tui"
 )
 
-// Accounts is what SSH needs from the store: keys are logins.
+// Accounts is what SSH needs from the store: keys are logins, and link
+// codes join a terminal and a browser.
 type Accounts interface {
 	AccountByKey(ctx context.Context, fingerprint string) (id, handle string, ok bool, err error)
 	Claim(ctx context.Context, handle, fingerprint, publicKey string) (id string, err error)
+	AddKey(ctx context.Context, id, fingerprint, publicKey, comment string) error
+	CreateSession(ctx context.Context, hash []byte, id, userAgent string, expires time.Time) error
+	CreateLinkCode(ctx context.Context, c store.LinkCode) error
+	PeekLinkCode(ctx context.Context, code, direction string) (account, handle string, ok bool, err error)
+	ConsumeLinkCode(ctx context.Context, code, direction string) (store.LinkCode, error)
 }
 
 // relayDepth is how many server messages may wait for a slow terminal.
@@ -84,6 +95,15 @@ func (s *Server) play(sess ssh.Session, args []string, next ssh.Handler) {
 			opts.Watch = args[1]
 		}
 	}
+	if !id.Guest && s.cfg.Accounts != nil {
+		opts.OpenWeb = func() (string, error) {
+			c := store.LinkCode{Code: auth.NewLinkCode(), Direction: store.SSHToWeb, Account: id.ID, Expires: time.Now().Add(auth.LinkTTL)}
+			if err := s.cfg.Accounts.CreateLinkCode(sess.Context(), c); err != nil {
+				return "", err
+			}
+			return s.cfg.PublicURL + "/link/" + c.Code, nil
+		}
+	}
 	if s.cfg.Hub == nil { // tests of the SSH layer alone
 		bubbletea.MiddlewareWithProgramHandler(func(sess ssh.Session) *tea.Program {
 			return tea.NewProgram(tui.New(opts), bubbletea.MakeOptions(sess)...)
@@ -134,4 +154,54 @@ func (s *Server) play(sess ssh.Session, args []string, next ssh.Handler) {
 		close(stop)
 		next(sess)
 	})(sess)
+}
+
+// login is `ssh battlesship.com login CODE`: the key signs in the browser
+// that shows CODE, or, when that browser is signed in already, this key is
+// added to its account.
+func (s *Server) login(sess ssh.Session, arg string) error {
+	if s.cfg.Accounts == nil {
+		return errors.New("sign-in is not available on this server")
+	}
+	key := sess.PublicKey()
+	if key == nil {
+		return errors.New("login needs an SSH key: run ssh-keygen -t ed25519, then try again")
+	}
+	ctx := sess.Context()
+	code := auth.NormalizeLinkCode(arg)
+	owner, ownerHandle, live, err := s.cfg.Accounts.PeekLinkCode(ctx, code, store.WebToSSH)
+	if err != nil {
+		return err
+	}
+	if !live {
+		return errors.New("that code has expired or was already used: make a new one in the browser")
+	}
+	fp := gossh.FingerprintSHA256(key)
+	id, handle, known, err := s.cfg.Accounts.AccountByKey(ctx, fp)
+	if err != nil {
+		return err
+	}
+	switch {
+	case owner != "" && known && id != owner:
+		return fmt.Errorf("this key belongs to %s, not %s", handle, ownerHandle)
+	case owner == "" && !known:
+		return errors.New("this key has no callsign yet: run `ssh battlesship.com`, press c to claim one, then run this again")
+	}
+	c, err := s.cfg.Accounts.ConsumeLinkCode(ctx, code, store.WebToSSH)
+	if err != nil {
+		return errors.New("that code has expired or was already used: make a new one in the browser")
+	}
+	if owner != "" {
+		pub := strings.TrimSpace(string(gossh.MarshalAuthorizedKey(key)))
+		if err := s.cfg.Accounts.AddKey(ctx, owner, fp, pub, "added with ssh login"); err != nil {
+			return err
+		}
+		wish.Println(sess, "This key now signs in as "+ownerHandle+".")
+		return nil
+	}
+	if err := s.cfg.Accounts.CreateSession(ctx, c.SessionHash, id, "signed in from a terminal", time.Now().Add(auth.SessionTTL)); err != nil {
+		return err
+	}
+	wish.Println(sess, "Signed in as "+handle+". Your browser will catch up in a moment.")
+	return nil
 }

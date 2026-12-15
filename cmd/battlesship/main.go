@@ -53,6 +53,7 @@ func run() error {
 	}
 	defer closeStore()
 	h := hub.New(hub.Options{Clock: clock.Real{}, Store: st, Logger: log})
+	publicURL := env("PUBLIC_URL", "http://localhost:8080")
 	if err := h.Restore(ctx); err != nil {
 		return fmt.Errorf("restore live matches: %w", err)
 	}
@@ -65,16 +66,26 @@ func run() error {
 		Logger:      log,
 		Hub:         h,
 		Accounts:    st,
+		PublicURL:   publicURL,
 	})
 	if err != nil {
 		return err
 	}
 	httpSrv := server.New(server.Config{
-		Addr:    env("HTTP_ADDR", ":8080"),
-		Version: version,
-		Static:  web.Dist(),
-		Logger:  log,
-		Hub:     h,
+		Addr:      env("HTTP_ADDR", ":8080"),
+		Version:   version,
+		Static:    web.Dist(),
+		Logger:    log,
+		Hub:       h,
+		Accounts:  st,
+		PublicURL: publicURL,
+		// Sign-in with GitHub is on when its OAuth app is configured. The
+		// endpoint overrides exist for the e2e test's fake GitHub.
+		GitHub: server.GitHub{
+			ClientID: os.Getenv("GITHUB_CLIENT_ID"), ClientSecret: os.Getenv("GITHUB_CLIENT_SECRET"),
+			AuthURL: os.Getenv("GITHUB_AUTH_URL"), TokenURL: os.Getenv("GITHUB_TOKEN_URL"),
+			APIURL: os.Getenv("GITHUB_API_URL"), KeysURL: os.Getenv("GITHUB_KEYS_URL"),
+		},
 	})
 
 	g, gctx := errgroup.WithContext(ctx)
@@ -101,6 +112,7 @@ func run() error {
 type accountStore interface {
 	hub.Store
 	sshserver.Accounts
+	server.Accounts
 }
 
 func openStore(ctx context.Context, log *slog.Logger) (accountStore, func(), error) {

@@ -66,6 +66,11 @@ class Connection {
 		else this.outbox.push(b);
 	}
 
+	/** Reconnects, e.g. after signing in, so the server sees the new identity. */
+	reconnect() {
+		this.ws?.close();
+	}
+
 	/** Local-only changes (leaving a finished match, clearing an error). */
 	update(f: (s: State) => State) {
 		this.set(f(this.state));

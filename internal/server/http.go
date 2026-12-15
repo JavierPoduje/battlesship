@@ -22,6 +22,11 @@ type Config struct {
 	Static  fs.FS
 	Logger  *slog.Logger
 	Hub     *hub.Hub // nil: no game endpoint (tests of static serving)
+	// Accounts enables sign-in; nil serves guests only.
+	Accounts Accounts
+	GitHub   GitHub
+	// PublicURL is where the site is reached, for OAuth callbacks.
+	PublicURL string
 }
 
 // Server is the HTTP server.
@@ -41,8 +46,18 @@ func New(cfg Config) *Server {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("ok " + cfg.Version + "\n"))
 	})
+	id := &web{
+		accounts: cfg.Accounts, github: cfg.GitHub.withDefaults(), public: cfg.PublicURL, log: log,
+		client: &http.Client{Timeout: 10 * time.Second}, offers: map[string]keyOffer{},
+	}
+	if cfg.GitHub.ClientID == "" {
+		id.github.ClientID = ""
+	}
+	if cfg.Accounts != nil {
+		id.routes(mux)
+	}
 	if cfg.Hub != nil {
-		mux.Handle("GET /ws", wsHandler(cfg.Hub))
+		mux.Handle("GET /ws", wsHandler(cfg.Hub, id.wsIdentity))
 	}
 	mux.Handle("GET /", spa(cfg.Static))
 

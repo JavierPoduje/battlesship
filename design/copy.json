@@ -141,5 +141,10 @@
   "keys.menu": "menu",
   "keys.mode": "mode",
   "keys.clock": "clock",
-  "keys.target": "target"
+  "keys.target": "target",
+  "open.title": "OPEN IN BROWSER",
+  "open.scan": "Scan this, or open the link. It signs that browser in as {name}.",
+  "open.expires": "single use · expires in 2 minutes",
+  "you.welcomeBack": "Welcome back, {name}.",
+  "keys.browser": "open in browser"
 }

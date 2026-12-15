@@ -66,9 +66,9 @@ func (c *wsConn) Send(e proto.Envelope) {
 	}
 }
 
-func wsHandler(h *hub.Hub) http.HandlerFunc {
+func wsHandler(h *hub.Hub, identify func(http.ResponseWriter, *http.Request) proto.Identity) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id := webGuest(w, r)
+		id := identify(w, r)
 		// The server's read/write timeouts would cut a long game short; the
 		// read loop below has its own idle limit.
 		rc := http.NewResponseController(w)

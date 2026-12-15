@@ -313,6 +313,7 @@ Each phase ends green in CI and leaves `main` deployable. Every phase updates th
 - Non-interactive commands: `login <code>`, `join <code>`, `top [classic|salvo] [--json]`, `stats <handle> [--json]`, `watch` (live ticker stream).
 - Tests: teatest golden snapshots per screen at 80×24 and 120×36, in color and ASCII; a Go SSH client integration test (`x/crypto/ssh`) that plays a full game against a bot.
 - **Exit:** two terminals can play each other through a room code against the deployed server, and a guest can play Kraken.
+- *Shipped (v0.0.4) without:* the animated splash (the menu opens directly), mouse drag placement (click and keys only), and the `top`/`stats` commands, which move to Phase 6 with the data they show.
 
 ### Phase 4 · Web client
 
@@ -323,6 +324,7 @@ Each phase ends green in CI and leaves `main` deployable. Every phase updates th
 - **Cross-client e2e:** a Playwright test starts the server, opens a room in the browser, and a Go SSH test client joins and plays; both sides assert the same final state and rating deltas. This test is named in the README.
 - Design pass: run the screens against the mocks, then the `unslop`/frontend-design review, then fix.
 - **Exit:** web ↔ SSH matches work in production; Lighthouse ≥ 95/100; e2e green in CI.
+- *Shipped (v0.0.5) without:* Kraken's live heatmap hero and the ticker on the landing page (Phase 7, with the live layer), drag placement (keys, click and auto only), and the `unslop`/frontend-design pass, which moves to Phase 8 hardening.
 
 ### Phase 5 · Identity
 
@@ -330,6 +332,7 @@ Each phase ends green in CI and leaves `main` deployable. Every phase updates th
 - GitHub OAuth (state + PKCE), the GitHub key import offer, sign-in-with-terminal and open-in-browser (QR) flows, key management page, sessions page (revoke), sign-out everywhere.
 - Account export (JSON) and deletion (games stay, anonymized as "deleted captain").
 - **Exit:** every flow in §5.4 works end to end in an e2e test; deleting an account leaves no PII.
+- *As built (v0.0.6):* after `login CODE` the browser polls `/api/v1/me` every 1.5 s and reconnects its socket, rather than the server pushing a new `hello`. CSRF protection is the `X-Battlesship: 1` header plus a same-origin check on every POST, with SameSite=Lax cookies. The GitHub key offer is held in server memory for ten minutes, so a deploy in between drops it. GitHub sign-in stays off until its OAuth app is configured. The tests are `web/e2e/identity.spec.ts` (every flow, with a fake GitHub), `internal/server/identity_test.go` and `internal/store/identity_test.go` (the no-PII scan after deletion).
 
 ### Phase 6 · Ranked, leaderboards, profiles
 
