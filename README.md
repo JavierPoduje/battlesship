@@ -6,9 +6,15 @@ same match, same ratings, either side on either client.</p>
 
 ---
 
-> **Status: Phase 3 of 9, playable over SSH.** Play a bot or a friend in the
-> terminal now; the browser client follows in Phase 4. The full plan is in
-> [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+> **Status: Phase 4 of 9, playable in the terminal and the browser.** Play a
+> bot or a friend from either side; accounts and ranked play for the web come
+> in Phase 5. The full plan is in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+
+The test that proves the idea is
+[`web/e2e/play.spec.ts` › cross-client](web/e2e/play.spec.ts): a browser opens a
+private room, a real SSH client (`cmd/sshplay`) joins it with
+`ssh … join CODE`, and the two play one game to the end, each seeing the
+other's result.
 
 ```
 ssh battlesship.com              # play: quick match, ranked, a bot, a private room

@@ -1,0 +1,269 @@
+/* Screens are laid out on the same character grid as the terminal: widths in
+   ch, heights in lh, colours only from tokens. */
+
+.screen {
+	min-height: 100dvh;
+	max-width: 120ch;
+	margin: 0 auto;
+	padding: 1lh 2ch 2lh;
+	display: flex;
+	flex-direction: column;
+	gap: 1.5lh;
+}
+
+.header {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.5lh 2ch;
+}
+
+.title {
+	margin: 0;
+	font-size: inherit;
+}
+
+.brand {
+	color: var(--color-sonar);
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.presence,
+.muted,
+.matchHead {
+	color: var(--color-mist);
+}
+
+.online,
+.verified,
+.pointer,
+.deploy,
+.up {
+	color: var(--color-sonar);
+}
+
+.atSea {
+	color: var(--color-spray);
+}
+
+.down,
+.error {
+	color: var(--color-flare);
+}
+
+.screen p {
+	margin: 0;
+}
+
+/* Buttons look like terminal menu rows: a pointer appears on focus/hover. */
+:where(.screen button) {
+	display: block;
+	width: 100%;
+	padding: 0.15lh 1ch 0.15lh 2ch;
+	border: 0;
+	background: none;
+	text-align: left;
+	cursor: pointer;
+	position: relative;
+	color: var(--color-foam);
+}
+:where(.screen button:hover:not(:disabled), .screen button:focus-visible) {
+	color: var(--color-sonar);
+	outline: none;
+}
+:where(.screen button:hover:not(:disabled), .screen button:focus-visible)::before {
+	content: "▸";
+	position: absolute;
+	left: 0;
+}
+:where(.screen button:disabled) {
+	color: var(--color-swell);
+	cursor: not-allowed;
+}
+
+kbd {
+	font-family: inherit;
+	color: var(--color-sonar);
+}
+
+/* ---- menu ---- */
+
+.menu {
+	display: grid;
+	grid-template-columns: minmax(28ch, 36ch) minmax(28ch, 1fr);
+	gap: 1.5lh 2ch;
+	align-items: start;
+}
+
+.play nav {
+	display: flex;
+	flex-direction: column;
+}
+
+.back {
+	margin-top: 0.5lh;
+}
+
+.settings {
+	border: 0;
+	margin: 1lh 0 0;
+	padding: 0;
+}
+
+.side,
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5lh;
+}
+
+.card {
+	max-width: 56ch;
+	align-self: center;
+	width: 100%;
+}
+
+.join {
+	display: flex;
+	align-items: end;
+	gap: 1ch;
+	padding-left: 2ch;
+}
+.join label {
+	display: flex;
+	flex-direction: column;
+	color: var(--color-foam);
+}
+.join input {
+	font: inherit;
+	width: 8ch;
+	text-transform: uppercase;
+	letter-spacing: 0.3ch;
+	color: var(--color-foam);
+	background: transparent;
+	border: 0;
+	border-bottom: 1px solid var(--color-grid);
+	padding: 0.15lh 0;
+}
+.join input:focus-visible {
+	outline: none;
+	border-bottom-color: var(--color-sonar);
+}
+.join button {
+	width: auto;
+}
+
+.code {
+	font-family: var(--font-display);
+	font-size: 2.5rem;
+	letter-spacing: 0.5ch;
+	color: var(--color-sonar);
+}
+
+.command {
+	color: var(--color-sonar);
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1ch;
+}
+.actions button {
+	width: auto;
+}
+
+/* ---- match ---- */
+
+.match {
+	display: flex;
+	flex-direction: column;
+	gap: 1lh;
+}
+
+.boards {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.5lh 2ch;
+	align-items: start;
+}
+
+.boardPanel {
+	font-size: clamp(1rem, 4.6vw, 1.25rem);
+}
+
+.side {
+	flex: 1 1 28ch;
+	min-width: 28ch;
+}
+
+.line {
+	min-height: 1lh;
+	color: var(--color-foam);
+}
+
+.fleet,
+.players {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.fleet li {
+	display: grid;
+	grid-template-columns: 12ch 11ch 1fr;
+	gap: 1ch;
+}
+.fleet li[data-current] {
+	color: var(--color-sonar);
+}
+.ships {
+	color: var(--color-foam);
+	white-space: pre;
+}
+
+.fleet li[data-sunk] .ships {
+	color: var(--color-ember);
+}
+
+.status {
+	color: var(--color-sonar);
+}
+
+.players li {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1ch;
+	padding-bottom: 0.25lh;
+}
+
+.clock {
+	margin-left: auto;
+	color: var(--color-mist);
+	font-variant-numeric: tabular-nums;
+}
+.clock[data-tone="running"] {
+	color: var(--color-sonar);
+}
+.clock[data-tone="low"] {
+	color: var(--color-flare);
+}
+
+/* On a phone the enemy board comes first during battle: it is what you tap. */
+@media (max-width: 640px) {
+	.menu {
+		grid-template-columns: 1fr;
+	}
+	.match[data-phase="battle"] .boards > :nth-child(2) {
+		order: -1;
+	}
+	.boardPanel {
+		align-self: center;
+	}
+}
+
+/* Panel titles stay body-sized even where the board grows. */
+.boardPanel > h2 {
+	font-size: 1rem;
+}

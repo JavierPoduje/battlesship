@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // E2E runs against the real Go binary (with the client embedded), never the
 // Vite dev server: what is tested is what ships.
 const port = Number(process.env.E2E_HTTP_PORT ?? 18181);
+export const sshPort = Number(process.env.E2E_SSH_PORT ?? 18222);
 
 export default defineConfig({
 	testDir: "e2e",
@@ -22,7 +23,7 @@ export default defineConfig({
 		command: `cd .. && go run ./cmd/battlesship`,
 		env: {
 			HTTP_ADDR: `127.0.0.1:${port}`,
-			SSH_ADDR: "127.0.0.1:0",
+			SSH_ADDR: `127.0.0.1:${sshPort}`,
 			SSH_HOST_KEY_PATH: "../.data/e2e_host_key",
 		},
 		url: `http://127.0.0.1:${port}/healthz`,

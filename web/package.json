@@ -30,6 +30,7 @@
 		"react-dom": "19.3.1"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
 		"@biomejs/biome": "2.6.10",
 		"@playwright/test": "1.65.2",
 		"@tanstack/router-cli": "1.168.2",

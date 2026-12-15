@@ -50,3 +50,30 @@
 	color: var(--color-mist);
 	font-size: 0.8125rem;
 }
+
+.online {
+	color: var(--color-sonar);
+}
+
+.atSea {
+	color: var(--color-spray);
+}
+
+.ways {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 1lh 3ch;
+}
+
+.play {
+	color: var(--color-abyss);
+	background: var(--color-sonar);
+	padding: 0.35lh 2ch;
+	text-decoration: none;
+	font-weight: 700;
+}
+.play:hover {
+	background: var(--color-foam);
+}

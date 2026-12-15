@@ -219,6 +219,11 @@ func (h *Hub) handle(s *Session, m proto.Message) {
 			h.dequeueLocked(s)
 			s.Send(proto.Encode(0, proto.QueueStatus{Mode: t.mode.String(), TC: t.tc.ID, Ranked: t.ranked}))
 		}
+		if s.room != "" { // leaving also closes a private room
+			delete(h.rooms, s.room)
+			s.room = ""
+			s.Send(proto.Encode(0, proto.QueueStatus{}))
+		}
 	case proto.RoomCreate:
 		mode, tc, err := parseGame(m.Mode, m.TC)
 		if err != nil {
