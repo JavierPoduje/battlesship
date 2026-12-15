@@ -6,6 +6,7 @@
 			"!dist",
 			"!src/routeTree.gen.ts",
 			"!src/design/*.gen.ts",
+			"!src/proto/*.gen.ts",
 			"!src/styles/*.gen.css",
 			"!test-results",
 			"!playwright-report"

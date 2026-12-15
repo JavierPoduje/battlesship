@@ -17,8 +17,11 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/JavierPoduje/battlesship/internal/clock"
+	"github.com/JavierPoduje/battlesship/internal/hub"
 	"github.com/JavierPoduje/battlesship/internal/server"
 	"github.com/JavierPoduje/battlesship/internal/sshserver"
+	"github.com/JavierPoduje/battlesship/internal/store"
 	"github.com/JavierPoduje/battlesship/web"
 )
 
@@ -41,6 +44,19 @@ func run() error {
 		return err
 	}
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	st, closeStore, err := openStore(ctx, log)
+	if err != nil {
+		return err
+	}
+	defer closeStore()
+	h := hub.New(hub.Options{Clock: clock.Real{}, Store: st, Logger: log})
+	if err := h.Restore(ctx); err != nil {
+		return fmt.Errorf("restore live matches: %w", err)
+	}
+
 	sshSrv, err := sshserver.New(sshserver.Config{
 		Addr:        env("SSH_ADDR", ":2222"),
 		HostKeyPEM:  hostKey,
@@ -58,21 +74,40 @@ func run() error {
 		Logger:  log,
 	})
 
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
-
 	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error { h.Run(gctx); return nil })
 	g.Go(sshSrv.ListenAndServe)
 	g.Go(httpSrv.ListenAndServe)
 	g.Go(func() error {
 		<-gctx.Done()
 		log.Info("shutting down")
+		h.Shutdown() // freeze and store every live match's clocks first
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		return errors.Join(httpSrv.Shutdown(shutdownCtx), sshSrv.Shutdown(shutdownCtx))
 	})
 	log.Info("battlesship started", "version", version)
 	return g.Wait()
+}
+
+// openStore connects to Postgres when DATABASE_URL is set: migrations run
+// over DATABASE_URL_DIRECT (Neon's unpooled endpoint; falls back to
+// DATABASE_URL), queries over the pooled DATABASE_URL. Without it (local
+// development) matches live in memory and vanish on restart.
+func openStore(ctx context.Context, log *slog.Logger) (hub.Store, func(), error) {
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		log.Warn("DATABASE_URL not set: using the in-memory store")
+		return store.NewMemory(), func() {}, nil
+	}
+	if err := store.Migrate(ctx, env("DATABASE_URL_DIRECT", url)); err != nil {
+		return nil, nil, fmt.Errorf("migrate: %w", err)
+	}
+	pg, err := store.Open(ctx, url)
+	if err != nil {
+		return nil, nil, fmt.Errorf("connect to the database: %w", err)
+	}
+	return pg, pg.Close, nil
 }
 
 // hostKeyPEM reads the production host key from SSH_HOST_KEY (base64 PEM, so

@@ -94,7 +94,7 @@ Launch means every line below is true in production, verified by a script or a t
 | Windows/old terminals render glyphs badly | Every glyph has an ASCII fallback in tokens; `ssh battlesship.com -t ascii` and auto-detection via `TERM`/color profile (P3) |
 | Rating farming with alt accounts | Rated games need two accounts at least 24 h old; at most 3 rated games per pair per day; aborted games (fewer than 2 shots each) are unrated (P6) |
 | The repo looks messy or over-engineered | ADRs explain every non-obvious choice; standard Go layout; no dead code; CI green on main; small focused packages (all phases) |
-| Neon cold start makes the first page slow | The pool keeps one warm connection with a 4-minute heartbeat query; hot read paths (leaderboard, counters) are served from memory (P6, P7) |
+| Neon cold start makes the first page slow | Hot read paths (leaderboard, counters) are served from memory (P6, P7), and games never wait on the database to start. A 4-minute heartbeat would keep the compute awake around the clock, which may exceed the free plan's compute allowance; decide in P8 with the measured cold start |
 | Costs run away | One machine, Neon free tier, per-IP connection caps, hard max sessions (P8) |
 
 ---

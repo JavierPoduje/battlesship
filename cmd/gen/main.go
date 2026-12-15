@@ -75,9 +75,15 @@ func generate(root string) ([]output, error) {
 		return nil, fmt.Errorf("format generated Go: %w\n%s", err, goSrc)
 	}
 
+	protoTS, err := renderProtoTS()
+	if err != nil {
+		return nil, fmt.Errorf("proto: %w", err)
+	}
+
 	return []output{
 		{path: "internal/design/tokens_gen.go", content: formatted},
 		{path: "web/src/design/tokens.gen.ts", content: renderTS(design)},
 		{path: "web/src/styles/tokens.gen.css", content: renderCSS(design)},
+		{path: "web/src/proto/proto.gen.ts", content: protoTS},
 	}, nil
 }
