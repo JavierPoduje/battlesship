@@ -8,7 +8,7 @@ test("splash shows the brand, the sonar board and the ssh command", async ({ pag
 	await page.goto("/");
 	await expect(page.getByRole("heading", { level: 1 })).toContainText("battlesship");
 	await expect(page.getByRole("region", { name: "ENEMY WATERS" })).toBeVisible();
-	await expect(page.getByRole("button", { name: /ssh battlesship\.sh/ })).toBeVisible();
+	await expect(page.getByRole("button", { name: /ssh battlesship\.com/ })).toBeVisible();
 
 	// Fonts are self-hosted and must actually load (a CSP or path mistake
 	// would silently fall back to a system font and break the grid).
