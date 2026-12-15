@@ -64,6 +64,11 @@ func renderProtoTS() ([]byte, error) {
 		return nil
 	}
 
+	for _, d := range proto.Documents {
+		if err := emit(reflect.TypeOf(d)); err != nil {
+			return nil, err
+		}
+	}
 	for _, dir := range []struct {
 		name string
 		msgs []proto.Message
@@ -101,6 +106,8 @@ func tsType(t reflect.Type, tag string) (ts string, optional bool, deps []reflec
 		return "number", false, nil, nil
 	case reflect.Bool:
 		return "boolean", false, nil, nil
+	case reflect.Float64:
+		return "number", false, nil, nil
 	case reflect.Pointer:
 		ts, _, deps, err := tsType(t.Elem(), tag)
 		return ts, true, deps, err

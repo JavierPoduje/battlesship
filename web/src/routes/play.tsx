@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Header } from "../components/Header";
 import { Panel } from "../components/Panel";
@@ -83,6 +83,7 @@ function Menu({ st }: { st: State }) {
 
 	// Focus the first choice whenever the menu changes, so keys work at once.
 	const nav = useRef<HTMLElement>(null);
+	const go = useNavigate();
 	// biome-ignore lint/correctness/useExhaustiveDependencies: refocus when the submenu changes
 	useEffect(() => nav.current?.querySelector("button")?.focus(), [sub]);
 
@@ -105,9 +106,7 @@ function Menu({ st }: { st: State }) {
 							<button
 								type="button"
 								disabled={st.me?.guest}
-								title={
-									st.me?.guest ? "Ranked needs an account: ssh in with a key and claim a callsign" : undefined
-								}
+								title={st.me?.guest ? "Ranked needs a callsign: sign in first" : undefined}
 								onClick={() => conn.send({ t: "queue.join", d: { mode, tc, ranked: true } })}
 							>
 								{copy.menuRanked}
@@ -118,6 +117,17 @@ function Menu({ st }: { st: State }) {
 							<button type="button" onClick={() => setSub("room")}>
 								{copy.menuRoom}
 							</button>
+							<button type="button" onClick={() => void go({ to: "/top", search: { pool: mode } })}>
+								{copy.menuLeaderboard}
+							</button>
+							{st.me && !st.me.guest && (
+								<button
+									type="button"
+									onClick={() => void go({ to: "/u/$handle", params: { handle: st.me?.label ?? "" } })}
+								>
+									{copy.menuProfile}
+								</button>
+							)}
 						</>
 					)}
 					{sub === "bots" &&

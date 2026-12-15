@@ -312,3 +312,54 @@ kbd {
 .screen a {
 	color: var(--color-sonar);
 }
+
+/* ---- record: leaderboard, profile, replay ---- */
+
+.tabs {
+	display: flex;
+	gap: 2ch;
+	margin-bottom: 1lh;
+}
+
+.tabs a[aria-current="page"] {
+	color: var(--color-abyss);
+	background: var(--color-sonar);
+	text-decoration: none;
+	padding: 0 1ch;
+}
+
+.table {
+	border-collapse: collapse;
+	width: 100%;
+	font-variant-numeric: tabular-nums;
+}
+
+.table th {
+	color: var(--color-mist);
+	font-weight: 400;
+	text-align: left;
+}
+
+.table th,
+.table td {
+	padding: 0.15lh 1ch;
+}
+
+.table td:nth-child(n + 3),
+.table th:nth-child(n + 3) {
+	text-align: right;
+}
+
+.table tbody tr:nth-child(odd) {
+	background: var(--color-hull);
+}
+
+.slider {
+	width: 100%;
+	accent-color: var(--color-sonar);
+}
+
+.brass {
+	color: var(--color-brass);
+	font-variant-numeric: tabular-nums;
+}

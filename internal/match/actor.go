@@ -16,8 +16,9 @@ type Store interface {
 	// Append persists events in order (never Finished).
 	Append(ctx context.Context, s *State, evs []Event) error
 	// Finish persists the Finished event with the result and any rating
-	// change in one transaction, and returns the rating deltas.
-	Finish(ctx context.Context, s *State, e Event) ([2]int, error)
+	// change in one transaction, and returns the end as stored: whether it
+	// was rated (anti-farming can say no) and the rating deltas.
+	Finish(ctx context.Context, s *State, e Event) (End, error)
 }
 
 // Client receives a match's messages. Send must not block.
@@ -141,11 +142,11 @@ func (a *Actor) commit(evs []Event) {
 		}
 	}
 	if finished {
-		d, err := a.opt.Store.Finish(ctx, a.core.S, evs[len(evs)-1])
+		end, err := a.opt.Store.Finish(ctx, a.core.S, evs[len(evs)-1])
 		if err != nil {
-			a.opt.Logger.Error("store finish", "match", a.ID(), "err", err)
+			a.opt.Logger.Error("store finish", "match", a.ID(), "err", err) // shown unrated: nothing was saved
 		}
-		a.core.SetDeltas(d)
+		a.core.SetEnd(end)
 	}
 	for _, en := range a.core.Log[len(a.core.Log)-len(evs):] {
 		for c, v := range a.viewers {

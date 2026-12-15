@@ -11,6 +11,110 @@ export type Phase = "placement" | "battle" | "finished";
 export type EndReason = "sunk" | "resign" | "timeout" | "abandon" | "abort";
 export type MatchEventKind = "placed" | "battle_started" | "volley" | "suspended" | "resumed" | "controller" | "presence" | "finished";
 
+export interface LeaderRow {
+	rank: number;
+	handle: string;
+	rating: number;
+	rd: number;
+	games: number;
+	wins: number;
+	losses: number;
+}
+
+export interface Leaderboard {
+	pool: Mode;
+	rows: LeaderRow[];
+}
+
+export interface RatingPoint {
+	at: number;
+	rating: number;
+}
+
+export interface PoolStats {
+	pool: Mode;
+	rating: number;
+	rd: number;
+	provisional: boolean;
+	rank?: number;
+	games: number;
+	wins: number;
+	losses: number;
+	history: RatingPoint[];
+}
+
+export interface GameLine {
+	id: string;
+	pool: Mode;
+	rated: boolean;
+	opponent: string;
+	result: "win" | "loss" | "none";
+	reason: EndReason;
+	delta: number;
+	shots: number;
+	at: number;
+}
+
+export interface Profile {
+	handle: string;
+	since: number;
+	pools: PoolStats[];
+	games: number;
+	accuracy: number;
+	shotsToWin: number;
+	firstShots: number[];
+	placement: number[];
+	recent: GameLine[];
+}
+
+export interface Seat {
+	label: string;
+	client: ClientKind;
+	rating?: number;
+}
+
+export interface Ship {
+	kind: ShipKind;
+	bow: string;
+	dir: "h" | "v";
+}
+
+export interface Reveal {
+	layout: Ship[];
+	salt: string;
+}
+
+export interface Result {
+	winner: number;
+	reason: EndReason;
+	rated: boolean;
+	deltas: [number, number];
+	reveal: [Reveal, Reveal];
+}
+
+export interface Shot {
+	cell: string;
+	result: "miss" | "hit" | "sunk";
+	sunk?: Ship;
+}
+
+export interface ReplayVolley {
+	player: number;
+	at: number;
+	shots: Shot[];
+}
+
+export interface Replay {
+	match: string;
+	mode: Mode;
+	tc: TimeControl;
+	rated: boolean;
+	seats: [Seat, Seat];
+	started: number;
+	result: Result;
+	volleys: ReplayVolley[];
+}
+
 export interface Identity {
 	id: string;
 	label: string;
@@ -51,24 +155,6 @@ export interface RoomStatus {
 	tc: TimeControl;
 }
 
-export interface Seat {
-	label: string;
-	client: ClientKind;
-	rating?: number;
-}
-
-export interface Ship {
-	kind: ShipKind;
-	bow: string;
-	dir: "h" | "v";
-}
-
-export interface Shot {
-	cell: string;
-	result: "miss" | "hit" | "sunk";
-	sunk?: Ship;
-}
-
 export interface Board {
 	shots: Shot[];
 	sunk: Ship[];
@@ -78,19 +164,6 @@ export interface Clock {
 	left: [number, number];
 	running: number;
 	serverNow: number;
-}
-
-export interface Reveal {
-	layout: Ship[];
-	salt: string;
-}
-
-export interface Result {
-	winner: number;
-	reason: EndReason;
-	rated: boolean;
-	deltas: [number, number];
-	reveal: [Reveal, Reveal];
 }
 
 export interface MatchSnapshot {

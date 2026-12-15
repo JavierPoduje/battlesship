@@ -13,7 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as SigninRouteImport } from './routes/signin'
+import { Route as TopRouteImport } from './routes/top'
+import { Route as GIdRouteImport } from './routes/g.$id'
 import { Route as LinkCodeRouteImport } from './routes/link.$code'
+import { Route as UHandleRouteImport } from './routes/u.$handle'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,9 +38,24 @@ const SigninRoute = SigninRouteImport.update({
   path: '/signin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TopRoute = TopRouteImport.update({
+  id: '/top',
+  path: '/top',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GIdRoute = GIdRouteImport.update({
+  id: '/g/$id',
+  path: '/g/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LinkCodeRoute = LinkCodeRouteImport.update({
   id: '/link/$code',
   path: '/link/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UHandleRoute = UHandleRouteImport.update({
+  id: '/u/$handle',
+  path: '/u/$handle',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -46,14 +64,20 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/play': typeof PlayRoute
   '/signin': typeof SigninRoute
+  '/top': typeof TopRoute
+  '/g/$id': typeof GIdRoute
   '/link/$code': typeof LinkCodeRoute
+  '/u/$handle': typeof UHandleRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/play': typeof PlayRoute
   '/signin': typeof SigninRoute
+  '/top': typeof TopRoute
+  '/g/$id': typeof GIdRoute
   '/link/$code': typeof LinkCodeRoute
+  '/u/$handle': typeof UHandleRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,14 +85,42 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/play': typeof PlayRoute
   '/signin': typeof SigninRoute
+  '/top': typeof TopRoute
+  '/g/$id': typeof GIdRoute
   '/link/$code': typeof LinkCodeRoute
+  '/u/$handle': typeof UHandleRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/account' | '/play' | '/signin' | '/link/$code'
+  fullPaths:
+    | '/'
+    | '/account'
+    | '/play'
+    | '/signin'
+    | '/top'
+    | '/g/$id'
+    | '/link/$code'
+    | '/u/$handle'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/account' | '/play' | '/signin' | '/link/$code'
-  id: '__root__' | '/' | '/account' | '/play' | '/signin' | '/link/$code'
+  to:
+    | '/'
+    | '/account'
+    | '/play'
+    | '/signin'
+    | '/top'
+    | '/g/$id'
+    | '/link/$code'
+    | '/u/$handle'
+  id:
+    | '__root__'
+    | '/'
+    | '/account'
+    | '/play'
+    | '/signin'
+    | '/top'
+    | '/g/$id'
+    | '/link/$code'
+    | '/u/$handle'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -76,7 +128,10 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   PlayRoute: typeof PlayRoute
   SigninRoute: typeof SigninRoute
+  TopRoute: typeof TopRoute
+  GIdRoute: typeof GIdRoute
   LinkCodeRoute: typeof LinkCodeRoute
+  UHandleRoute: typeof UHandleRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -109,11 +164,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SigninRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/top': {
+      id: '/top'
+      path: '/top'
+      fullPath: '/top'
+      preLoaderRoute: typeof TopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/g/$id': {
+      id: '/g/$id'
+      path: '/g/$id'
+      fullPath: '/g/$id'
+      preLoaderRoute: typeof GIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/link/$code': {
       id: '/link/$code'
       path: '/link/$code'
       fullPath: '/link/$code'
       preLoaderRoute: typeof LinkCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/u/$handle': {
+      id: '/u/$handle'
+      path: '/u/$handle'
+      fullPath: '/u/$handle'
+      preLoaderRoute: typeof UHandleRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -124,7 +200,10 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   PlayRoute: PlayRoute,
   SigninRoute: SigninRoute,
+  TopRoute: TopRoute,
+  GIdRoute: GIdRoute,
   LinkCodeRoute: LinkCodeRoute,
+  UHandleRoute: UHandleRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

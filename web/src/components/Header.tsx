@@ -25,7 +25,9 @@ export function Header() {
 						<span className={styles.atSea}>{g.atSea}</span> {copy.presenceAtSea({ count: st.presence.atSea })}
 					</>
 				)}
-				{"  "}
+				<Link to="/top" search={{ pool: "classic" }} className={styles.who}>
+					leaderboard
+				</Link>
 				{me?.account ? (
 					<Link to="/account" className={styles.who}>
 						{me.account.handle}

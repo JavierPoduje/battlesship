@@ -27,6 +27,29 @@ func (q *Queries) AccountByGitHub(ctx context.Context, githubID pgtype.Int8) (Ac
 	return i, err
 }
 
+const accountByHandle = `-- name: AccountByHandle :one
+SELECT id, handle::text AS handle, github_id, created_at FROM accounts WHERE handle = $1 AND deleted_at IS NULL
+`
+
+type AccountByHandleRow struct {
+	ID        pgtype.UUID
+	Handle    string
+	GithubID  pgtype.Int8
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) AccountByHandle(ctx context.Context, handle string) (AccountByHandleRow, error) {
+	row := q.db.QueryRow(ctx, accountByHandle, handle)
+	var i AccountByHandleRow
+	err := row.Scan(
+		&i.ID,
+		&i.Handle,
+		&i.GithubID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const accountByKey = `-- name: AccountByKey :one
 SELECT a.id, a.handle FROM ssh_keys k JOIN accounts a ON a.id = k.account_id
 WHERE k.fingerprint = $1 AND a.deleted_at IS NULL AND a.banned_at IS NULL
@@ -42,6 +65,36 @@ func (q *Queries) AccountByKey(ctx context.Context, fingerprint string) (Account
 	var i AccountByKeyRow
 	err := row.Scan(&i.ID, &i.Handle)
 	return i, err
+}
+
+const accountHistory = `-- name: AccountHistory :many
+SELECT pool, rating, at FROM rating_history WHERE account_id = $1 ORDER BY at, match_id
+`
+
+type AccountHistoryRow struct {
+	Pool   string
+	Rating float64
+	At     pgtype.Timestamptz
+}
+
+func (q *Queries) AccountHistory(ctx context.Context, accountID pgtype.UUID) ([]AccountHistoryRow, error) {
+	rows, err := q.db.Query(ctx, accountHistory, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AccountHistoryRow
+	for rows.Next() {
+		var i AccountHistoryRow
+		if err := rows.Scan(&i.Pool, &i.Rating, &i.At); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const accountMatches = `-- name: AccountMatches :many
@@ -293,10 +346,39 @@ func (q *Queries) DeleteSessions(ctx context.Context, accountID pgtype.UUID) err
 	return err
 }
 
+const eventsOf = `-- name: EventsOf :many
+SELECT match_id, payload FROM match_events WHERE match_id = ANY($1::text[]) ORDER BY match_id, seq
+`
+
+type EventsOfRow struct {
+	MatchID string
+	Payload []byte
+}
+
+func (q *Queries) EventsOf(ctx context.Context, ids []string) ([]EventsOfRow, error) {
+	rows, err := q.db.Query(ctx, eventsOf, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []EventsOfRow
+	for rows.Next() {
+		var i EventsOfRow
+		if err := rows.Scan(&i.MatchID, &i.Payload); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const finishMatch = `-- name: FinishMatch :exec
 UPDATE matches
 SET status = 'finished', ended_at = $2, winner = $3, end_reason = $4,
-    p1_commit = $5, p2_commit = $6, p1_rating_delta = $7, p2_rating_delta = $8
+    p1_commit = $5, p2_commit = $6, p1_rating_delta = $7, p2_rating_delta = $8, rated = $9
 WHERE id = $1
 `
 
@@ -309,6 +391,7 @@ type FinishMatchParams struct {
 	P2Commit      pgtype.Text
 	P1RatingDelta pgtype.Int4
 	P2RatingDelta pgtype.Int4
+	Rated         bool
 }
 
 func (q *Queries) FinishMatch(ctx context.Context, arg FinishMatchParams) error {
@@ -321,6 +404,7 @@ func (q *Queries) FinishMatch(ctx context.Context, arg FinishMatchParams) error 
 		arg.P2Commit,
 		arg.P1RatingDelta,
 		arg.P2RatingDelta,
+		arg.Rated,
 	)
 	return err
 }
@@ -692,6 +776,26 @@ func (q *Queries) MatchEvents(ctx context.Context, matchID string) ([][]byte, er
 	return items, nil
 }
 
+const pairGames = `-- name: PairGames :one
+SELECT count(*) FROM matches
+WHERE rated AND status = 'finished' AND ended_at > $1
+  AND ((p1_account = $2 AND p2_account = $3) OR (p1_account = $3 AND p2_account = $2))
+`
+
+type PairGamesParams struct {
+	Since pgtype.Timestamptz
+	A     pgtype.UUID
+	B     pgtype.UUID
+}
+
+// Rated games two accounts finished against each other since a time.
+func (q *Queries) PairGames(ctx context.Context, arg PairGamesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, pairGames, arg.Since, arg.A, arg.B)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const peekLinkCode = `-- name: PeekLinkCode :one
 SELECT l.account_id, a.handle FROM link_codes l LEFT JOIN accounts a ON a.id = l.account_id
 WHERE l.code = $1 AND l.direction = $2 AND l.consumed_at IS NULL AND l.expires_at > now()
@@ -738,6 +842,37 @@ func (q *Queries) RatingHistory(ctx context.Context) ([]RatingHistory, error) {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const recentFinished = `-- name: RecentFinished :many
+SELECT id FROM matches
+WHERE status = 'finished' AND (p1_account = $1 OR p2_account = $1)
+ORDER BY ended_at DESC LIMIT $2
+`
+
+type RecentFinishedParams struct {
+	P1Account pgtype.UUID
+	Limit     int32
+}
+
+func (q *Queries) RecentFinished(ctx context.Context, arg RecentFinishedParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, recentFinished, arg.P1Account, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -874,6 +1009,57 @@ type SetGitHubParams struct {
 func (q *Queries) SetGitHub(ctx context.Context, arg SetGitHubParams) error {
 	_, err := q.db.Exec(ctx, setGitHub, arg.ID, arg.GithubID)
 	return err
+}
+
+const standings = `-- name: Standings :many
+SELECT r.account_id, a.handle::text AS handle, r.rating, r.rd, r.vol, r.games, r.wins, r.losses
+FROM ratings r JOIN accounts a ON a.id = r.account_id
+WHERE r.pool = $1 AND r.rd < 110 AND r.games >= $2::int AND a.banned_at IS NULL AND a.deleted_at IS NULL
+`
+
+type StandingsParams struct {
+	Pool     string
+	MinGames int32
+}
+
+type StandingsRow struct {
+	AccountID pgtype.UUID
+	Handle    string
+	Rating    float64
+	Rd        float64
+	Vol       float64
+	Games     int32
+	Wins      int32
+	Losses    int32
+}
+
+func (q *Queries) Standings(ctx context.Context, arg StandingsParams) ([]StandingsRow, error) {
+	rows, err := q.db.Query(ctx, standings, arg.Pool, arg.MinGames)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StandingsRow
+	for rows.Next() {
+		var i StandingsRow
+		if err := rows.Scan(
+			&i.AccountID,
+			&i.Handle,
+			&i.Rating,
+			&i.Rd,
+			&i.Vol,
+			&i.Games,
+			&i.Wins,
+			&i.Losses,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const touchKey = `-- name: TouchKey :exec

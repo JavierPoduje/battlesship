@@ -19,7 +19,7 @@ import (
 type testStore interface {
 	CreateAccount(context.Context, string) (string, error)
 	Append(context.Context, *match.State, []match.Event) error
-	Finish(context.Context, *match.State, match.Event) ([2]int, error)
+	Finish(context.Context, *match.State, match.Event) (match.End, error)
 	Rating(context.Context, string, game.Mode) (rating.Rating, error)
 	Live(context.Context) ([]string, error)
 	Events(context.Context, string) ([]match.Event, error)
@@ -48,12 +48,23 @@ func stores(t *testing.T) map[string]testStore {
 	return out
 }
 
-// play runs a match to the end through the store, as the actor would.
+// epoch is when test games start: accounts made now are old enough to be
+// rated by then (MinAccountAge).
+var epoch = time.Now().Add(MinAccountAge + time.Hour).Truncate(time.Second)
+
+// play runs a match to the end through the store, as the actor would. Games
+// with consecutive seeds are a day apart, clear of the pair limit.
 func play(t *testing.T, st testStore, cfg match.Config, seed uint64) *match.Core {
+	t.Helper()
+	return playAt(t, st, cfg, seed, epoch.Add(time.Duration(seed)*25*time.Hour), -1)
+}
+
+// playAt plays a match starting at `now`; with resignAt >= 0 the side to
+// move resigns after that many volleys.
+func playAt(t *testing.T, st testStore, cfg match.Config, seed uint64, now time.Time, resignAt int) *match.Core {
 	t.Helper()
 	ctx := context.Background()
 	r := rand.New(rand.NewPCG(seed, seed))
-	now := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC).Add(time.Duration(seed) * time.Hour)
 	c := match.New(cfg, now, r)
 	persist := func(evs []match.Event) {
 		// Finished is always last; everything before it goes in first.
@@ -67,11 +78,11 @@ func play(t *testing.T, st testStore, cfg match.Config, seed uint64) *match.Core
 			}
 		}
 		if len(rest) < len(evs) {
-			d, err := st.Finish(ctx, c.S, evs[len(evs)-1])
+			end, err := st.Finish(ctx, c.S, evs[len(evs)-1])
 			if err != nil {
 				t.Fatalf("finish: %v", err)
 			}
-			c.SetDeltas(d)
+			c.SetEnd(end)
 		}
 	}
 	persist([]match.Event{c.Log[0].Event})
@@ -82,9 +93,17 @@ func play(t *testing.T, st testStore, cfg match.Config, seed uint64) *match.Core
 		}
 		persist(evs)
 	}
-	for c.S.Phase == match.Battle {
+	for volleys := 0; c.S.Phase == match.Battle; volleys++ {
 		now = now.Add(time.Second)
 		p := c.S.Game.Turn()
+		if volleys == resignAt {
+			evs, err := c.Resign(now, p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			persist(evs)
+			break
+		}
 		var cells []game.Cell
 		for _, i := range r.Perm(game.Cells) {
 			if !c.S.Game.Board(1 - p).Shot(game.Cell(i)) {
@@ -110,6 +129,7 @@ func TestStores(t *testing.T) {
 			}
 			b, _ := st.CreateAccount(ctx, "vexer-"+name+time.Now().Format("150405.000000"))
 			mem := NewMemory() // the reference: same games, rated in memory
+			mem.accounts[a], mem.accounts[b] = &Account{ID: a}, &Account{ID: b}
 			for i := range 6 {
 				cfg := match.Config{
 					ID: name[:1] + time.Now().Format("150405.000000") + string(rune('a'+i)), Mode: game.Mode(i % 2),
