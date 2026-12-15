@@ -4,6 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
 // Vite dev server: what is tested is what ships.
 const port = Number(process.env.E2E_HTTP_PORT ?? 18181);
 export const sshPort = Number(process.env.E2E_SSH_PORT ?? 18222);
+export const githubPort = Number(process.env.E2E_GITHUB_PORT ?? 18333);
+const fakeGitHub = `http://127.0.0.1:${githubPort}`;
 
 export default defineConfig({
 	testDir: "e2e",
@@ -25,6 +27,14 @@ export default defineConfig({
 			HTTP_ADDR: `127.0.0.1:${port}`,
 			SSH_ADDR: `127.0.0.1:${sshPort}`,
 			SSH_HOST_KEY_PATH: "../.data/e2e_host_key",
+			PUBLIC_URL: `http://127.0.0.1:${port}`,
+			// GitHub sign-in against the fake in e2e/identity.spec.ts.
+			GITHUB_CLIENT_ID: "e2e",
+			GITHUB_CLIENT_SECRET: "e2e",
+			GITHUB_AUTH_URL: `${fakeGitHub}/authorize`,
+			GITHUB_TOKEN_URL: `${fakeGitHub}/token`,
+			GITHUB_API_URL: fakeGitHub,
+			GITHUB_KEYS_URL: fakeGitHub,
 		},
 		url: `http://127.0.0.1:${port}/healthz`,
 		reuseExistingServer: !process.env.CI,

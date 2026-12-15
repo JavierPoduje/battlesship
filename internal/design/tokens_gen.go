@@ -434,6 +434,11 @@ func (copyTable) KeysBack() string {
 	return "back"
 }
 
+// KeysBrowser is "keys.browser".
+func (copyTable) KeysBrowser() string {
+	return "open in browser"
+}
+
 // KeysClaim is "keys.claim".
 func (copyTable) KeysClaim() string {
 	return "claim"
@@ -664,6 +669,21 @@ func (copyTable) MenuYou() string {
 	return "YOU"
 }
 
+// OpenExpires is "open.expires".
+func (copyTable) OpenExpires() string {
+	return "single use · expires in 2 minutes"
+}
+
+// OpenScan is "open.scan".
+func (copyTable) OpenScan(name string) string {
+	return "Scan this, or open the link. It signs that browser in as " + name + "."
+}
+
+// OpenTitle is "open.title".
+func (copyTable) OpenTitle() string {
+	return "OPEN IN BROWSER"
+}
+
 // PlacementDeployBy is "placement.deployBy".
 func (copyTable) PlacementDeployBy(time string) string {
 	return time + " to deploy"
@@ -867,4 +887,9 @@ func (copyTable) YouGuestNoKey(name string) string {
 // YouUnrated is "you.unrated".
 func (copyTable) YouUnrated() string {
 	return "unrated"
+}
+
+// YouWelcomeBack is "you.welcomeBack".
+func (copyTable) YouWelcomeBack(name string) string {
+	return "Welcome back, " + name + "."
 }

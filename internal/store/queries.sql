@@ -55,3 +55,88 @@ INSERT INTO ssh_keys (fingerprint, account_id, public_key) VALUES ($1, $2, $3);
 
 -- name: TouchKey :exec
 UPDATE ssh_keys SET last_used_at = now() WHERE fingerprint = $1;
+
+-- name: GetAccount :one
+SELECT id, handle, github_id, created_at FROM accounts WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: AccountByGitHub :one
+SELECT id, handle FROM accounts WHERE github_id = $1 AND deleted_at IS NULL AND banned_at IS NULL;
+
+-- name: CreateGitHubAccount :one
+INSERT INTO accounts (handle, github_id) VALUES ($1, $2) RETURNING id;
+
+-- name: SetGitHub :exec
+UPDATE accounts SET github_id = $2 WHERE id = $1;
+
+-- name: Rename :exec
+UPDATE accounts SET handle = $2 WHERE id = $1;
+
+-- name: InsertKeyComment :exec
+INSERT INTO ssh_keys (fingerprint, account_id, public_key, comment) VALUES ($1, $2, $3, $4);
+
+-- name: KeyOwner :one
+SELECT account_id FROM ssh_keys WHERE fingerprint = $1;
+
+-- name: Keys :many
+SELECT fingerprint, public_key, comment, created_at, last_used_at FROM ssh_keys WHERE account_id = $1 ORDER BY created_at;
+
+-- name: DeleteKey :execrows
+DELETE FROM ssh_keys WHERE account_id = $1 AND fingerprint = $2;
+
+-- name: InsertSession :exec
+INSERT INTO web_sessions (id_hash, account_id, expires_at, user_agent) VALUES ($1, $2, $3, $4);
+
+-- name: SessionAccount :one
+UPDATE web_sessions s SET last_seen_at = now()
+FROM accounts a
+WHERE s.id_hash = $1 AND s.expires_at > now() AND a.id = s.account_id AND a.deleted_at IS NULL AND a.banned_at IS NULL
+RETURNING a.id, a.handle;
+
+-- name: Sessions :many
+SELECT id_hash, created_at, last_seen_at, user_agent FROM web_sessions
+WHERE account_id = $1 AND expires_at > now() ORDER BY last_seen_at DESC;
+
+-- name: DeleteSession :execrows
+DELETE FROM web_sessions WHERE account_id = $1 AND id_hash = $2;
+
+-- name: DeleteSessions :exec
+DELETE FROM web_sessions WHERE account_id = $1;
+
+-- name: InsertLinkCode :exec
+INSERT INTO link_codes (code, direction, account_id, web_session_hash, expires_at) VALUES ($1, $2, $3, $4, $5);
+
+-- name: PeekLinkCode :one
+SELECT l.account_id, a.handle FROM link_codes l LEFT JOIN accounts a ON a.id = l.account_id
+WHERE l.code = $1 AND l.direction = $2 AND l.consumed_at IS NULL AND l.expires_at > now();
+
+-- name: ConsumeLinkCode :one
+UPDATE link_codes SET consumed_at = now()
+WHERE code = $1 AND direction = $2 AND consumed_at IS NULL AND expires_at > now()
+RETURNING account_id, web_session_hash;
+
+-- name: AccountMatches :many
+SELECT id, pool, time_control, rated, created_at, ended_at, p1_account, p2_account, p1_label, p2_label,
+       winner, end_reason, p1_rating_delta, p2_rating_delta
+FROM matches WHERE p1_account = $1 OR p2_account = $1 ORDER BY created_at;
+
+-- name: AccountRatings :many
+SELECT pool, rating, rd, games, wins, losses FROM ratings WHERE account_id = $1 ORDER BY pool;
+
+-- name: LiveMatchesOf :one
+SELECT count(*) FROM matches WHERE status = 'live' AND (p1_account = $1 OR p2_account = $1);
+
+-- name: AnonymizeP1 :exec
+UPDATE matches SET p1_label = 'deleted captain' WHERE p1_account = $1;
+
+-- name: AnonymizeP2 :exec
+UPDATE matches SET p2_label = 'deleted captain' WHERE p2_account = $1;
+
+-- name: CreatedEvents :many
+SELECT e.match_id, e.seq, e.payload FROM match_events e JOIN matches m ON m.id = e.match_id
+WHERE (m.p1_account = $1 OR m.p2_account = $1) AND e.kind = 'created';
+
+-- name: SetEventPayload :exec
+UPDATE match_events SET payload = $3 WHERE match_id = $1 AND seq = $2;
+
+-- name: DeleteAccount :exec
+DELETE FROM accounts WHERE id = $1;

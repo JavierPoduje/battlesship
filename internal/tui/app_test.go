@@ -193,6 +193,13 @@ func screens() map[string]func() *App {
 			feed(a, f.snapshot(0))
 			return a
 		},
+		"open_web": func() *App {
+			a := app(false, &sent{}, t0)
+			a.opts.OpenWeb = func() (string, error) { return "https://battlesship.com/link/K7Q-2MX", nil }
+			_, cmd := a.Update(keyMsg("w"))
+			a.Update(cmd())
+			return a
+		},
 		"help": func() *App {
 			a := app(false, &sent{}, t0)
 			keys(a, "?")
@@ -337,4 +344,50 @@ func TestProgramQuits(t *testing.T) {
 	}, teatest.WithDuration(3*time.Second))
 	tm.Type("q")
 	tm.WaitFinished(t, teatest.WithFinalTimeout(3*time.Second))
+}
+
+func FuzzClean(f *testing.F) {
+	for _, s := range []string{"kestrel", "\x1b]52;c;ZXZpbA==\x07", "\x1b[2J\x1b[H", "a\u202Eb", "\x9b31m", "ok\r\nnext", "\x1bP+q\x1b\\"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		out := clean(s)
+		for _, r := range out {
+			if r < 0x20 || (r >= 0x7f && r <= 0x9f) || (r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069) {
+				t.Fatalf("clean(%q) kept %U", s, r)
+			}
+		}
+	})
+}
+
+// A hostile name reaches the screen as plain text: no clipboard write, no
+// screen clear, no cursor moves.
+func TestHostileNamesAreDrawnInert(t *testing.T) {
+	f := newFixture(game.Classic, false).place()
+	s := f.snapshot(0)
+	s.Seats[1].Label = "evil\x1b]52;c;cm0gLXJmIH4=\x07\x1b[2J\x1b[10;10H\u202Eboss"
+	a := app(false, &sent{}, f.now)
+	feed(a, s, proto.Error{Code: "x", Message: "\x1b]0;pwned\x07oops"})
+	out := a.View().Content
+	for _, bad := range []string{"\x1b]52", "\x1b[2J", "\x1b[10;10H", "\x1b]0;", "\u202E"} {
+		if strings.Contains(out, bad) {
+			t.Fatalf("screen contains %q", bad)
+		}
+	}
+	if !strings.Contains(ansi.Strip(out), "evil") {
+		t.Fatal("the name was dropped instead of cleaned")
+	}
+}
+
+func TestClaimSubmits(t *testing.T) {
+	a := app(true, &sent{}, t0)
+	keys(a, "c", "K", "e", "s", "t", "r", "e", "l")
+	_, cmd := a.Update(keyMsg("enter"))
+	if cmd == nil {
+		t.Fatal("enter did not submit the claim")
+	}
+	a.Update(cmd())
+	if a.me.Label != "kestrel" || a.me.Guest || a.screen != scrMenu || !strings.Contains(a.flash, "Welcome aboard") {
+		t.Fatalf("after claim: %+v screen %v flash %q", a.me, a.screen, a.flash)
+	}
 }

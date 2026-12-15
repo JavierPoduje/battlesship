@@ -23,6 +23,7 @@ type Options struct {
 	Fingerprint string                                      // SSH key fingerprint, "" without a key
 	Send        func(proto.Message)                         // to the server
 	Claim       func(handle string) (proto.Identity, error) // nil when claiming is impossible
+	OpenWeb     func() (url string, err error)              // nil for guests: makes a sign-in link
 	Join        string                                      // room code to join on start
 	Watch       string                                      // match to watch on start
 	Now         func() time.Time
@@ -33,6 +34,11 @@ type ServerMsg proto.Envelope
 
 type claimedMsg struct {
 	id  proto.Identity
+	err error
+}
+
+type openedMsg struct {
+	url string
 	err error
 }
 
@@ -48,6 +54,7 @@ const (
 	scrJoin
 	scrMatch
 	scrHelp
+	scrOpen
 )
 
 // App is the whole terminal client.
@@ -68,6 +75,7 @@ type App struct {
 	queue   proto.QueueStatus
 	queueAt time.Time
 	room    proto.RoomStatus
+	openURL string
 	match   *matchView
 	frame   int
 
@@ -85,10 +93,15 @@ func New(opts Options) *App {
 	if opts.Send == nil {
 		opts.Send = func(proto.Message) {}
 	}
-	return &App{
+	a := &App{
 		opts: opts, theme: NewTheme(colorprofile.TrueColor, opts.ASCII), me: opts.Identity,
 		mode: "classic", tc: "2+1",
 	}
+	a.me.Label = clean(a.me.Label)
+	if !a.me.Guest {
+		a.flash = design.Copy.YouWelcomeBack(a.me.Label)
+	}
+	return a
 }
 
 // Init starts the clock tick and any join/watch the session asked for.
@@ -120,6 +133,13 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, secondTick()
 	case ServerMsg:
 		a.server(proto.Envelope(msg))
+	case openedMsg:
+		if msg.err != nil {
+			a.flash = "could not make a link, try again"
+			a.screen = scrMenu
+			return a, nil
+		}
+		a.openURL = msg.url
 	case claimedMsg:
 		if msg.err != nil {
 			a.flash = msg.err.Error()
@@ -141,6 +161,7 @@ func (a *App) server(env proto.Envelope) {
 	if err != nil {
 		return
 	}
+	m = cleanIn(m)
 	now := a.now()
 	switch m := m.(type) {
 	case proto.Hello:
@@ -211,10 +232,14 @@ func (a *App) key(k string) tea.Cmd {
 		if k == "esc" || k == "enter" {
 			a.screen = a.back
 		}
+	case scrOpen:
+		if k == "esc" || k == "enter" {
+			a.screen, a.openURL = scrMenu, ""
+		}
 	case scrMenu, scrBots, scrRooms:
 		return a.menuKey(k)
 	case scrClaim:
-		a.textKey(k, 16, func(s string) tea.Cmd {
+		return a.textKey(k, 16, func(s string) tea.Cmd {
 			h := auth.NormalizeCallsign(s)
 			if err := auth.ValidateCallsign(h); err != nil {
 				a.flash = err.Error()
@@ -327,6 +352,11 @@ func (a *App) menuKey(k string) tea.Cmd {
 		if a.me.Guest && a.opts.Claim != nil && a.screen == scrMenu {
 			a.screen, a.input = scrClaim, ""
 		}
+	case "w":
+		if open := a.opts.OpenWeb; open != nil && a.screen == scrMenu {
+			a.screen, a.openURL = scrOpen, ""
+			return func() tea.Msg { u, err := open(); return openedMsg{u, err} }
+		}
 	case "esc":
 		if a.screen != scrMenu {
 			a.screen, a.sel = scrMenu, 0
@@ -412,11 +442,16 @@ func (a *App) render() string {
 		body, footer = a.queueView(W), t.hints(hint{"esc", design.Copy.KeysLeaveQueue()}, hint{"?", design.Copy.KeysHelp()})
 	case scrRoom:
 		body, footer = a.roomView(W), t.hints(hint{"esc", design.Copy.KeysCloseRoom()}, hint{"?", design.Copy.KeysHelp()})
+	case scrOpen:
+		body, footer = a.openView(W), t.hints(hint{"esc", design.Copy.KeysBack()})
 	default:
 		body = a.menuView(W)
 		hs := []hint{{"↑↓", design.Copy.KeysSelect()}, {"⏎", design.Copy.KeysOpen()}, {"tab", design.Copy.KeysMode()}, {"t", design.Copy.KeysClock()}}
 		if a.me.Guest && a.opts.Claim != nil {
 			hs = append(hs, hint{"c", design.Copy.KeysClaim()})
+		}
+		if a.opts.OpenWeb != nil && a.screen == scrMenu {
+			hs = append(hs, hint{"w", design.Copy.KeysBrowser()})
 		}
 		if a.screen == scrMenu {
 			hs = append(hs, hint{"?", design.Copy.KeysHelp()}, hint{"q", design.Copy.KeysQuit()})
@@ -591,6 +626,45 @@ func (a *App) sonarLine(n int) string {
 		parts[x] = t.Fg(c).Render(glyph)
 	}
 	return strings.Join(parts, " ")
+}
+
+// openView is "open in browser": a QR code with the link it encodes
+// beside it, so it fits 80×24.
+func (a *App) openView(w int) block {
+	t := a.theme
+	if a.openURL == "" {
+		return indent(2, t.panel(design.Copy.OpenTitle(), []string{"", " " + t.Fg(design.Mist).Render("…"), ""}, w-4))
+	}
+	var qr []string
+	if !t.isASCII() {
+		qr = t.qrLines(a.openURL)
+	}
+	qrW := 0
+	if len(qr) > 0 {
+		qrW = lipgloss.Width(qr[0]) + 3
+	}
+	textW := w - 4 - 2 - 1 - qrW
+	text := []string{""}
+	for _, l := range wrap(design.Copy.OpenScan(a.me.Label), textW) {
+		text = append(text, t.Fg(design.Foam).Render(l))
+	}
+	text = append(text, "", t.Fg(design.Sonar).Render(a.openURL), "", t.Fg(design.Mist).Render(design.Copy.OpenExpires()))
+	rows := max(len(qr), len(text))
+	body := make([]string, rows)
+	for i := range rows {
+		left := ""
+		if i < len(qr) {
+			left = qr[i] + "   "
+		} else if qrW > 0 {
+			left = strings.Repeat(" ", qrW)
+		}
+		right := ""
+		if i < len(text) {
+			right = text[i]
+		}
+		body[i] = " " + left + right
+	}
+	return indent(2, t.panel(design.Copy.OpenTitle(), body, w-4))
 }
 
 func (a *App) roomView(w int) block {
