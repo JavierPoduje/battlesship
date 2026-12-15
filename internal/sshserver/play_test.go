@@ -127,9 +127,17 @@ func TestGuestPlaysABotOverSSH(t *testing.T) {
 		left  = "\x1b[D"
 		enter = "\r"
 	)
-	press(down, down, enter) // Play a bot → the bot list, Kraken selected
+	// Wait for each move to show before the next key: under -race a key
+	// can otherwise land before the menu is ready for it.
+	press(down)
+	waitFor(t, out, "▸ Ranked")
+	press(down)
+	waitFor(t, out, "▸ Play a bot")
+	press(enter) // the bot list, Kraken selected
 	waitFor(t, out, "Dinghy")
-	press(up, up, enter) // Dinghy
+	press(up, up)
+	waitFor(t, out, "▸ Dinghy")
+	press(enter)
 	waitFor(t, out, "YOUR FLEET")
 	press("a")
 	waitFor(t, out, "ENEMY WATERS")
