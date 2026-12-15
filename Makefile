@@ -48,6 +48,10 @@ lint: ## Go and web linters
 	go tool golangci-lint run ./...
 	cd web && pnpm lint && pnpm typecheck
 
+.PHONY: botbench
+botbench: ## measure the bots and rewrite docs/bots.md
+	go run ./cmd/botbench > docs/bots.md
+
 .PHONY: golden
 golden: ## refresh TUI golden files and the shared sonar fixture
 	go test ./internal/tui -update -update-fixture

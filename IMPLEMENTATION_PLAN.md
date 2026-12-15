@@ -125,11 +125,11 @@ Every transition and every shot is an **event** (`match_events`, append-only, `s
 
 ### 4.4 Bots
 
-| Bot | Algorithm | Expected mean shots to win (verify in P1) |
+| Bot | Algorithm | Mean shots to sink a fleet (measured in P1, docs/bots.md) |
 | --- | --- | --- |
-| Dinghy | uniform random over unshot cells | ~95 |
-| Sonar | hunt (checkerboard parity) / target (stack adjacent cells after a hit, infer orientation) | ~60–65 |
-| Kraken | probability density: enumerate every legal placement of remaining ships consistent with known hits and misses, shoot the max-density cell; target mode weights hit-adjacent placements; placement uses anti-density (avoids common human spots) and, against a known player, their placement history | ~40–45 |
+| Dinghy | uniform random over unshot cells | 95.5 |
+| Sonar | hunt (checkerboard parity) / target (stack adjacent cells after a hit, infer orientation) | 53.3 (stronger than the ~60–65 guess: parity follows the smallest ship left) |
+| Kraken | probability density: enumerate every legal placement of remaining ships consistent with known hits and misses, shoot the max-density cell; target mode weights hit-adjacent placements; placement uses anti-density (avoids common human spots); against a known player, their placement history (Phase 6: needs stored placements) | 44.5 |
 
 `cmd/botbench` runs N seeded games per pairing and prints a table that goes in the README. Bots get fixed display ratings calibrated from these runs. **Games against bots are always unrated.**
 
