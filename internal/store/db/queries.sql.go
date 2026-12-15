@@ -11,6 +11,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const accountByGitHub = `-- name: AccountByGitHub :one
+SELECT id, handle FROM accounts WHERE github_id = $1 AND deleted_at IS NULL AND banned_at IS NULL
+`
+
+type AccountByGitHubRow struct {
+	ID     pgtype.UUID
+	Handle string
+}
+
+func (q *Queries) AccountByGitHub(ctx context.Context, githubID pgtype.Int8) (AccountByGitHubRow, error) {
+	row := q.db.QueryRow(ctx, accountByGitHub, githubID)
+	var i AccountByGitHubRow
+	err := row.Scan(&i.ID, &i.Handle)
+	return i, err
+}
+
 const accountByKey = `-- name: AccountByKey :one
 SELECT a.id, a.handle FROM ssh_keys k JOIN accounts a ON a.id = k.account_id
 WHERE k.fingerprint = $1 AND a.deleted_at IS NULL AND a.banned_at IS NULL
@@ -28,6 +44,145 @@ func (q *Queries) AccountByKey(ctx context.Context, fingerprint string) (Account
 	return i, err
 }
 
+const accountMatches = `-- name: AccountMatches :many
+SELECT id, pool, time_control, rated, created_at, ended_at, p1_account, p2_account, p1_label, p2_label,
+       winner, end_reason, p1_rating_delta, p2_rating_delta
+FROM matches WHERE p1_account = $1 OR p2_account = $1 ORDER BY created_at
+`
+
+type AccountMatchesRow struct {
+	ID            string
+	Pool          string
+	TimeControl   string
+	Rated         bool
+	CreatedAt     pgtype.Timestamptz
+	EndedAt       pgtype.Timestamptz
+	P1Account     pgtype.UUID
+	P2Account     pgtype.UUID
+	P1Label       string
+	P2Label       string
+	Winner        pgtype.Int2
+	EndReason     pgtype.Text
+	P1RatingDelta pgtype.Int4
+	P2RatingDelta pgtype.Int4
+}
+
+func (q *Queries) AccountMatches(ctx context.Context, p1Account pgtype.UUID) ([]AccountMatchesRow, error) {
+	rows, err := q.db.Query(ctx, accountMatches, p1Account)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AccountMatchesRow
+	for rows.Next() {
+		var i AccountMatchesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Pool,
+			&i.TimeControl,
+			&i.Rated,
+			&i.CreatedAt,
+			&i.EndedAt,
+			&i.P1Account,
+			&i.P2Account,
+			&i.P1Label,
+			&i.P2Label,
+			&i.Winner,
+			&i.EndReason,
+			&i.P1RatingDelta,
+			&i.P2RatingDelta,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const accountRatings = `-- name: AccountRatings :many
+SELECT pool, rating, rd, games, wins, losses FROM ratings WHERE account_id = $1 ORDER BY pool
+`
+
+type AccountRatingsRow struct {
+	Pool   string
+	Rating float64
+	Rd     float64
+	Games  int32
+	Wins   int32
+	Losses int32
+}
+
+func (q *Queries) AccountRatings(ctx context.Context, accountID pgtype.UUID) ([]AccountRatingsRow, error) {
+	rows, err := q.db.Query(ctx, accountRatings, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AccountRatingsRow
+	for rows.Next() {
+		var i AccountRatingsRow
+		if err := rows.Scan(
+			&i.Pool,
+			&i.Rating,
+			&i.Rd,
+			&i.Games,
+			&i.Wins,
+			&i.Losses,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const anonymizeP1 = `-- name: AnonymizeP1 :exec
+UPDATE matches SET p1_label = 'deleted captain' WHERE p1_account = $1
+`
+
+func (q *Queries) AnonymizeP1(ctx context.Context, p1Account pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, anonymizeP1, p1Account)
+	return err
+}
+
+const anonymizeP2 = `-- name: AnonymizeP2 :exec
+UPDATE matches SET p2_label = 'deleted captain' WHERE p2_account = $1
+`
+
+func (q *Queries) AnonymizeP2(ctx context.Context, p2Account pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, anonymizeP2, p2Account)
+	return err
+}
+
+const consumeLinkCode = `-- name: ConsumeLinkCode :one
+UPDATE link_codes SET consumed_at = now()
+WHERE code = $1 AND direction = $2 AND consumed_at IS NULL AND expires_at > now()
+RETURNING account_id, web_session_hash
+`
+
+type ConsumeLinkCodeParams struct {
+	Code      string
+	Direction string
+}
+
+type ConsumeLinkCodeRow struct {
+	AccountID      pgtype.UUID
+	WebSessionHash []byte
+}
+
+func (q *Queries) ConsumeLinkCode(ctx context.Context, arg ConsumeLinkCodeParams) (ConsumeLinkCodeRow, error) {
+	row := q.db.QueryRow(ctx, consumeLinkCode, arg.Code, arg.Direction)
+	var i ConsumeLinkCodeRow
+	err := row.Scan(&i.AccountID, &i.WebSessionHash)
+	return i, err
+}
+
 const createAccount = `-- name: CreateAccount :one
 INSERT INTO accounts (handle) VALUES ($1) RETURNING id
 `
@@ -37,6 +192,105 @@ func (q *Queries) CreateAccount(ctx context.Context, handle string) (pgtype.UUID
 	var id pgtype.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const createGitHubAccount = `-- name: CreateGitHubAccount :one
+INSERT INTO accounts (handle, github_id) VALUES ($1, $2) RETURNING id
+`
+
+type CreateGitHubAccountParams struct {
+	Handle   string
+	GithubID pgtype.Int8
+}
+
+func (q *Queries) CreateGitHubAccount(ctx context.Context, arg CreateGitHubAccountParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, createGitHubAccount, arg.Handle, arg.GithubID)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createdEvents = `-- name: CreatedEvents :many
+SELECT e.match_id, e.seq, e.payload FROM match_events e JOIN matches m ON m.id = e.match_id
+WHERE (m.p1_account = $1 OR m.p2_account = $1) AND e.kind = 'created'
+`
+
+type CreatedEventsRow struct {
+	MatchID string
+	Seq     int64
+	Payload []byte
+}
+
+func (q *Queries) CreatedEvents(ctx context.Context, p1Account pgtype.UUID) ([]CreatedEventsRow, error) {
+	rows, err := q.db.Query(ctx, createdEvents, p1Account)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CreatedEventsRow
+	for rows.Next() {
+		var i CreatedEventsRow
+		if err := rows.Scan(&i.MatchID, &i.Seq, &i.Payload); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const deleteAccount = `-- name: DeleteAccount :exec
+DELETE FROM accounts WHERE id = $1
+`
+
+func (q *Queries) DeleteAccount(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteAccount, id)
+	return err
+}
+
+const deleteKey = `-- name: DeleteKey :execrows
+DELETE FROM ssh_keys WHERE account_id = $1 AND fingerprint = $2
+`
+
+type DeleteKeyParams struct {
+	AccountID   pgtype.UUID
+	Fingerprint string
+}
+
+func (q *Queries) DeleteKey(ctx context.Context, arg DeleteKeyParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteKey, arg.AccountID, arg.Fingerprint)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteSession = `-- name: DeleteSession :execrows
+DELETE FROM web_sessions WHERE account_id = $1 AND id_hash = $2
+`
+
+type DeleteSessionParams struct {
+	AccountID pgtype.UUID
+	IDHash    []byte
+}
+
+func (q *Queries) DeleteSession(ctx context.Context, arg DeleteSessionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSession, arg.AccountID, arg.IDHash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteSessions = `-- name: DeleteSessions :exec
+DELETE FROM web_sessions WHERE account_id = $1
+`
+
+func (q *Queries) DeleteSessions(ctx context.Context, accountID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteSessions, accountID)
+	return err
 }
 
 const finishMatch = `-- name: FinishMatch :exec
@@ -69,6 +323,29 @@ func (q *Queries) FinishMatch(ctx context.Context, arg FinishMatchParams) error 
 		arg.P2RatingDelta,
 	)
 	return err
+}
+
+const getAccount = `-- name: GetAccount :one
+SELECT id, handle, github_id, created_at FROM accounts WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetAccountRow struct {
+	ID        pgtype.UUID
+	Handle    string
+	GithubID  pgtype.Int8
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) GetAccount(ctx context.Context, id pgtype.UUID) (GetAccountRow, error) {
+	row := q.db.QueryRow(ctx, getAccount, id)
+	var i GetAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.Handle,
+		&i.GithubID,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const getRating = `-- name: GetRating :one
@@ -128,6 +405,50 @@ type InsertKeyParams struct {
 
 func (q *Queries) InsertKey(ctx context.Context, arg InsertKeyParams) error {
 	_, err := q.db.Exec(ctx, insertKey, arg.Fingerprint, arg.AccountID, arg.PublicKey)
+	return err
+}
+
+const insertKeyComment = `-- name: InsertKeyComment :exec
+INSERT INTO ssh_keys (fingerprint, account_id, public_key, comment) VALUES ($1, $2, $3, $4)
+`
+
+type InsertKeyCommentParams struct {
+	Fingerprint string
+	AccountID   pgtype.UUID
+	PublicKey   string
+	Comment     string
+}
+
+func (q *Queries) InsertKeyComment(ctx context.Context, arg InsertKeyCommentParams) error {
+	_, err := q.db.Exec(ctx, insertKeyComment,
+		arg.Fingerprint,
+		arg.AccountID,
+		arg.PublicKey,
+		arg.Comment,
+	)
+	return err
+}
+
+const insertLinkCode = `-- name: InsertLinkCode :exec
+INSERT INTO link_codes (code, direction, account_id, web_session_hash, expires_at) VALUES ($1, $2, $3, $4, $5)
+`
+
+type InsertLinkCodeParams struct {
+	Code           string
+	Direction      string
+	AccountID      pgtype.UUID
+	WebSessionHash []byte
+	ExpiresAt      pgtype.Timestamptz
+}
+
+func (q *Queries) InsertLinkCode(ctx context.Context, arg InsertLinkCodeParams) error {
+	_, err := q.db.Exec(ctx, insertLinkCode,
+		arg.Code,
+		arg.Direction,
+		arg.AccountID,
+		arg.WebSessionHash,
+		arg.ExpiresAt,
+	)
 	return err
 }
 
@@ -193,6 +514,76 @@ func (q *Queries) InsertRatingHistory(ctx context.Context, arg InsertRatingHisto
 	return err
 }
 
+const insertSession = `-- name: InsertSession :exec
+INSERT INTO web_sessions (id_hash, account_id, expires_at, user_agent) VALUES ($1, $2, $3, $4)
+`
+
+type InsertSessionParams struct {
+	IDHash    []byte
+	AccountID pgtype.UUID
+	ExpiresAt pgtype.Timestamptz
+	UserAgent string
+}
+
+func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) error {
+	_, err := q.db.Exec(ctx, insertSession,
+		arg.IDHash,
+		arg.AccountID,
+		arg.ExpiresAt,
+		arg.UserAgent,
+	)
+	return err
+}
+
+const keyOwner = `-- name: KeyOwner :one
+SELECT account_id FROM ssh_keys WHERE fingerprint = $1
+`
+
+func (q *Queries) KeyOwner(ctx context.Context, fingerprint string) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, keyOwner, fingerprint)
+	var account_id pgtype.UUID
+	err := row.Scan(&account_id)
+	return account_id, err
+}
+
+const keys = `-- name: Keys :many
+SELECT fingerprint, public_key, comment, created_at, last_used_at FROM ssh_keys WHERE account_id = $1 ORDER BY created_at
+`
+
+type KeysRow struct {
+	Fingerprint string
+	PublicKey   string
+	Comment     string
+	CreatedAt   pgtype.Timestamptz
+	LastUsedAt  pgtype.Timestamptz
+}
+
+func (q *Queries) Keys(ctx context.Context, accountID pgtype.UUID) ([]KeysRow, error) {
+	rows, err := q.db.Query(ctx, keys, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []KeysRow
+	for rows.Next() {
+		var i KeysRow
+		if err := rows.Scan(
+			&i.Fingerprint,
+			&i.PublicKey,
+			&i.Comment,
+			&i.CreatedAt,
+			&i.LastUsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const liveMatches = `-- name: LiveMatches :many
 SELECT id FROM matches WHERE status = 'live' ORDER BY created_at
 `
@@ -215,6 +606,17 @@ func (q *Queries) LiveMatches(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const liveMatchesOf = `-- name: LiveMatchesOf :one
+SELECT count(*) FROM matches WHERE status = 'live' AND (p1_account = $1 OR p2_account = $1)
+`
+
+func (q *Queries) LiveMatchesOf(ctx context.Context, p1Account pgtype.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, liveMatchesOf, p1Account)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const lockRating = `-- name: LockRating :one
@@ -290,6 +692,28 @@ func (q *Queries) MatchEvents(ctx context.Context, matchID string) ([][]byte, er
 	return items, nil
 }
 
+const peekLinkCode = `-- name: PeekLinkCode :one
+SELECT l.account_id, a.handle FROM link_codes l LEFT JOIN accounts a ON a.id = l.account_id
+WHERE l.code = $1 AND l.direction = $2 AND l.consumed_at IS NULL AND l.expires_at > now()
+`
+
+type PeekLinkCodeParams struct {
+	Code      string
+	Direction string
+}
+
+type PeekLinkCodeRow struct {
+	AccountID pgtype.UUID
+	Handle    pgtype.Text
+}
+
+func (q *Queries) PeekLinkCode(ctx context.Context, arg PeekLinkCodeParams) (PeekLinkCodeRow, error) {
+	row := q.db.QueryRow(ctx, peekLinkCode, arg.Code, arg.Direction)
+	var i PeekLinkCodeRow
+	err := row.Scan(&i.AccountID, &i.Handle)
+	return i, err
+}
+
 const ratingHistory = `-- name: RatingHistory :many
 SELECT account_id, pool, match_id, rating, rd, at FROM rating_history ORDER BY at, match_id, account_id
 `
@@ -321,6 +745,20 @@ func (q *Queries) RatingHistory(ctx context.Context) ([]RatingHistory, error) {
 	return items, nil
 }
 
+const rename = `-- name: Rename :exec
+UPDATE accounts SET handle = $2 WHERE id = $1
+`
+
+type RenameParams struct {
+	ID     pgtype.UUID
+	Handle string
+}
+
+func (q *Queries) Rename(ctx context.Context, arg RenameParams) error {
+	_, err := q.db.Exec(ctx, rename, arg.ID, arg.Handle)
+	return err
+}
+
 const saveRating = `-- name: SaveRating :exec
 UPDATE ratings
 SET rating = $3, rd = $4, vol = $5, games = games + 1,
@@ -350,6 +788,91 @@ func (q *Queries) SaveRating(ctx context.Context, arg SaveRatingParams) error {
 		arg.Won,
 		arg.Lost,
 	)
+	return err
+}
+
+const sessionAccount = `-- name: SessionAccount :one
+UPDATE web_sessions s SET last_seen_at = now()
+FROM accounts a
+WHERE s.id_hash = $1 AND s.expires_at > now() AND a.id = s.account_id AND a.deleted_at IS NULL AND a.banned_at IS NULL
+RETURNING a.id, a.handle
+`
+
+type SessionAccountRow struct {
+	ID     pgtype.UUID
+	Handle string
+}
+
+func (q *Queries) SessionAccount(ctx context.Context, idHash []byte) (SessionAccountRow, error) {
+	row := q.db.QueryRow(ctx, sessionAccount, idHash)
+	var i SessionAccountRow
+	err := row.Scan(&i.ID, &i.Handle)
+	return i, err
+}
+
+const sessions = `-- name: Sessions :many
+SELECT id_hash, created_at, last_seen_at, user_agent FROM web_sessions
+WHERE account_id = $1 AND expires_at > now() ORDER BY last_seen_at DESC
+`
+
+type SessionsRow struct {
+	IDHash     []byte
+	CreatedAt  pgtype.Timestamptz
+	LastSeenAt pgtype.Timestamptz
+	UserAgent  string
+}
+
+func (q *Queries) Sessions(ctx context.Context, accountID pgtype.UUID) ([]SessionsRow, error) {
+	rows, err := q.db.Query(ctx, sessions, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SessionsRow
+	for rows.Next() {
+		var i SessionsRow
+		if err := rows.Scan(
+			&i.IDHash,
+			&i.CreatedAt,
+			&i.LastSeenAt,
+			&i.UserAgent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setEventPayload = `-- name: SetEventPayload :exec
+UPDATE match_events SET payload = $3 WHERE match_id = $1 AND seq = $2
+`
+
+type SetEventPayloadParams struct {
+	MatchID string
+	Seq     int64
+	Payload []byte
+}
+
+func (q *Queries) SetEventPayload(ctx context.Context, arg SetEventPayloadParams) error {
+	_, err := q.db.Exec(ctx, setEventPayload, arg.MatchID, arg.Seq, arg.Payload)
+	return err
+}
+
+const setGitHub = `-- name: SetGitHub :exec
+UPDATE accounts SET github_id = $2 WHERE id = $1
+`
+
+type SetGitHubParams struct {
+	ID       pgtype.UUID
+	GithubID pgtype.Int8
+}
+
+func (q *Queries) SetGitHub(ctx context.Context, arg SetGitHubParams) error {
+	_, err := q.db.Exec(ctx, setGitHub, arg.ID, arg.GithubID)
 	return err
 }
 

@@ -1,5 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { Header } from "../components/Header";
 import { Panel } from "../components/Panel";
 import { copy, unicodeGlyphs as g } from "../design/tokens.gen";
 import { clockText, type State } from "../lib/game";
@@ -34,7 +35,7 @@ function Play() {
 
 	return (
 		<main className={styles.screen}>
-			<Header st={st} />
+			<Header />
 			{body}
 			{st.error && !st.match && (
 				<p className={styles.error} role="alert">
@@ -42,29 +43,6 @@ function Play() {
 				</p>
 			)}
 		</main>
-	);
-}
-
-function Header({ st }: { st: State }) {
-	return (
-		<header className={styles.header}>
-			<h1 className={styles.title}>
-				<Link to="/" className={styles.brand}>
-					<span aria-hidden="true">{g.mark}</span> {copy.appName}
-				</Link>
-			</h1>
-			<span className={styles.presence}>
-				{st.conn === "offline" ? (
-					<span className={styles.muted}>reconnecting…</span>
-				) : (
-					<>
-						<span className={styles.online}>{g.online}</span>{" "}
-						{copy.presenceOnline({ count: st.presence.online })}{" "}
-						<span className={styles.atSea}>{g.atSea}</span> {copy.presenceAtSea({ count: st.presence.atSea })}
-					</>
-				)}
-			</span>
-		</header>
 	);
 }
 

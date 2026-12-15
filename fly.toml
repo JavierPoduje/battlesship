@@ -12,6 +12,7 @@ kill_timeout = "30s"
   HTTP_ADDR = ":8080"
   SSH_ADDR = ":2222"
   LOG_FORMAT = "json"
+  PUBLIC_URL = "https://battlesship.com"
 
 # HTTPS. Fly terminates TLS and forwards plain HTTP to :8080.
 [http_service]

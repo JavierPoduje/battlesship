@@ -40,6 +40,8 @@ type Config struct {
 	Hub *hub.Hub
 	// Accounts links SSH keys to callsigns; nil means everyone is a guest.
 	Accounts Accounts
+	// PublicURL is the web address "open in browser" links point at.
+	PublicURL string
 }
 
 // Server wraps the Wish server with battlesship's middleware.
@@ -160,6 +162,17 @@ func (s *Server) command(sess ssh.Session, args []string) {
 	switch name {
 	case "version":
 		wish.Println(sess, "battlesship "+s.cfg.Version)
+	case "login":
+		if len(args) != 2 {
+			wish.Errorln(sess, "usage: "+design.Copy.AppSshCommand()+" login CODE")
+			_ = sess.Exit(2)
+			return
+		}
+		if err := s.login(sess, args[1]); err != nil {
+			wish.Errorln(sess, err.Error())
+			_ = sess.Exit(1)
+			return
+		}
 	case "", "help":
 		wish.Println(sess, help())
 	default:
@@ -178,6 +191,7 @@ func help() string {
 		"  " + design.Copy.AppSshCommand() + " ascii      play with plain ASCII glyphs",
 		"  " + design.Copy.AppSshCommand() + " join CODE  join a friend's private room",
 		"  " + design.Copy.AppSshCommand() + " watch ID   watch a live game",
+		"  " + design.Copy.AppSshCommand() + " login CODE sign in a browser (the code is on battlesship.com/signin)",
 		"  " + design.Copy.AppSshCommand() + " version    print the server version",
 		"  " + design.Copy.AppSshCommand() + " help       this message",
 	}, "\n")

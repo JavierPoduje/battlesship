@@ -150,8 +150,10 @@ func padLeft(s string, n int) string {
 
 var asciiKeys = strings.NewReplacer("←↑→↓", "arrows", "↑↓", "up/dn", "⏎", "enter", "⌫", "bksp")
 
+func (t Theme) isASCII() bool { return t.Set.Borders.TopLeft == design.ASCII.Borders.TopLeft }
+
 func (t Theme) keyName(k string) string {
-	if t.Set.Borders.TopLeft == design.ASCII.Borders.TopLeft {
+	if t.isASCII() {
 		return asciiKeys.Replace(k)
 	}
 	return k
