@@ -14,6 +14,7 @@ import (
 	"github.com/charmbracelet/x/exp/teatest/v2"
 
 	"github.com/JavierPoduje/battlesship/internal/clock"
+	"github.com/JavierPoduje/battlesship/internal/design"
 	"github.com/JavierPoduje/battlesship/internal/game"
 	"github.com/JavierPoduje/battlesship/internal/match"
 	"github.com/JavierPoduje/battlesship/internal/proto"
@@ -140,7 +141,23 @@ func view(a *App, w, h int, ascii bool) string {
 // screens builds every screen in a known state.
 func screens() map[string]func() *App {
 	return map[string]func() *App{
-		"menu_guest": func() *App { return app(true, &sent{}, t0) },
+		"menu_guest": func() *App {
+			a := app(true, &sent{}, t0)
+			feed(a, proto.Ticker{Items: []proto.TickerItem{
+				{Match: "m1", Mode: "classic", Winner: "gmarlow", Loser: "vexer", Reason: "sunk", Shots: 52},
+				{Match: "m2", Mode: "salvo", Winner: "kestrel", Loser: "tidewatch", Reason: "resign", Shots: 31, Rating: 1773},
+			}})
+			return a
+		},
+		"watch": func() *App {
+			a := app(false, &sent{}, t0)
+			feed(a, proto.Lobby{Games: []proto.LiveGame{
+				{Match: "ex", Mode: "classic", Exhibition: true, Seats: [2]proto.Seat{{Label: "kraken", Client: "bot"}, {Label: "sonar", Client: "bot"}}},
+				{Match: "r1", Mode: "salvo", Rated: true, Seats: [2]proto.Seat{{Label: "kestrel", Rating: 1773}, {Label: "vexer", Rating: 1702}}, Viewers: 3},
+			}})
+			keys(a, "down", "down", "down", "down", "enter")
+			return a
+		},
 		"menu_bots": func() *App {
 			a := app(false, &sent{}, t0)
 			keys(a, "down", "down", "enter")
@@ -512,5 +529,46 @@ func TestRecordScreens(t *testing.T) {
 	a.key("esc")
 	if a.screen != scrTop {
 		t.Fatalf("esc from a profile went to %v", a.screen)
+	}
+}
+
+func TestLive(t *testing.T) {
+	out := &sent{}
+	a := app(false, out, t0)
+	feed(a, proto.Lobby{Games: []proto.LiveGame{{Match: "ex", Mode: "classic", Exhibition: true, Seats: [2]proto.Seat{{Label: "kraken", Client: "bot"}, {Label: "sonar", Client: "bot"}}}}})
+	keys(a, "down", "down", "down", "down", "enter", "enter")
+	if s, ok := out.last().(proto.Spectate); !ok || s.Match != "ex" {
+		t.Fatalf("watch sent %+v", out.last())
+	}
+	// A spectator of Kraken sees its odds as shades of water.
+	f := newFixture(game.Classic, true).place().shots(10)
+	snap := f.snapshot(match.Spectator)
+	snap.Seats[0] = proto.Seat{Label: "kraken", Client: "bot"}
+	snap.Heat = make([]int, game.Cells)
+	snap.Heat[99] = 99
+	feed(a, snap)
+	if b := a.match.heatBoard(); b != 1 {
+		t.Fatalf("heat board %d", b)
+	}
+	if _, col := a.match.boardCells(a.theme, 1)(game.Cell(99)); col != design.Sonar {
+		t.Fatalf("the likeliest cell is %v", col)
+	}
+	keys(a, "1") // spectators cannot emote
+	if _, ok := out.last().(proto.Emote); ok {
+		t.Fatal("a spectator sent an emote")
+	}
+	keys(a, "esc")
+	if s, ok := out.last().(proto.Spectate); !ok || s.Match != "" || a.screen != scrMenu {
+		t.Fatalf("esc sent %+v", out.last())
+	}
+	// Players emote with 1–5 and see the other side's.
+	feed(a, f.snapshot(0))
+	keys(a, "1")
+	if e, ok := out.last().(proto.Emote); !ok || e.Emote != "gg" {
+		t.Fatalf("1 sent %+v", out.last())
+	}
+	feed(a, proto.MatchEvent{Match: snap.Match, Kind: "emote", Player: 1, Emote: "wow"})
+	if v := ansi.Strip(a.View().Content); !strings.Contains(v, ": wow") {
+		t.Fatalf("emote not shown:\n%s", v)
 	}
 }

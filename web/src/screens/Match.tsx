@@ -1,12 +1,24 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Board, type Look } from "../components/Board";
+import { Emotes, emoteLine } from "../components/Live";
 import { Panel } from "../components/Panel";
 import { copy, unicodeGlyphs as g } from "../design/tokens.gen";
 import { type Cell, cellName, fits, KINDS, LENGTH, parseCell, shipCells, verifyFleet } from "../lib/fleet";
-import { clockText, left, type MatchView, mine, myTurn, opp, type P, type Verify } from "../lib/game";
+import {
+	clockText,
+	heatBoard,
+	left,
+	type MatchView,
+	mine,
+	myTurn,
+	opp,
+	type P,
+	type Verify,
+} from "../lib/game";
 import { conn } from "../lib/socket";
 import type { Ship, ShipKind } from "../proto/proto.gen";
+import { EMOTE_NAMES } from "../proto/proto.gen";
 import styles from "./screens.module.css";
 
 const shipName: Record<ShipKind, string> = {
@@ -96,6 +108,11 @@ export function Match({ m, onLeave }: { m: MatchView; onLeave: () => void }) {
 				}
 				return;
 			}
+			const emote = me >= 0 ? EMOTE_NAMES[Number(e.key) - 1] : undefined;
+			if (emote && !confirmResign) {
+				conn.send({ t: "emote", d: { emote } });
+				return;
+			}
 			if (confirmResign) {
 				setConfirmResign(false);
 				if (e.key === "y") conn.send({ t: "resign", d: {} });
@@ -139,7 +156,12 @@ export function Match({ m, onLeave }: { m: MatchView; onLeave: () => void }) {
 			const reveal = m.s.result?.reveal[p]?.layout;
 			if (reveal?.some((s) => shipCells(s)?.includes(c)))
 				return { glyph: g.ship, tone: "revealed", label: "ship" };
-			return { glyph: g.water, tone: "water", label: "water" };
+			return {
+				glyph: g.water,
+				tone: "water",
+				label: "water",
+				heat: p === heatBoard(m) ? m.heat?.[c] : undefined,
+			};
 		};
 
 	const title = (p: P) => {
@@ -228,6 +250,11 @@ export function Match({ m, onLeave }: { m: MatchView; onLeave: () => void }) {
 					</>
 				)}
 			</p>
+			<p className={styles.muted} aria-live="polite">
+				{emoteLine(m, now)}
+				{heatBoard(m) !== undefined && !emoteLine(m, now) && copy.liveHeat}
+			</p>
+			{me >= 0 && <Emotes />}
 			{m.s.phase === "finished" && (
 				<p className={styles.muted}>
 					<Link to="/g/$id" params={{ id: m.s.match }}>
@@ -357,7 +384,7 @@ function SidePanel({
 	);
 }
 
-const reasons = {
+export const reasons = {
 	sunk: copy.endReasonSunk,
 	resign: copy.endReasonResign,
 	timeout: copy.endReasonTimeout,

@@ -41,6 +41,8 @@ var (
 		MatchSnapshot{},
 		MatchEvent{},
 		Error{},
+		Lobby{},
+		Ticker{},
 	}
 	ClientMessages = []Message{
 		QueueJoin{},
@@ -54,6 +56,7 @@ var (
 		Spectate{},
 		Resume{},
 		Ping{},
+		Emote{},
 	}
 )
 
@@ -278,6 +281,8 @@ type MatchSnapshot struct {
 	PlaceBy    int64     `json:"placeBy,omitempty"`
 	Result     *Result   `json:"result,omitempty"`
 	Viewers    int       `json:"viewers"`
+	Exhibition bool      `json:"exhibition,omitempty"`
+	Heat       []int     `json:"heat,omitempty"`
 	Online     [2]bool   `json:"online"`
 }
 
@@ -312,6 +317,8 @@ type MatchEvent struct {
 	Controller *bool      `json:"controller,omitempty"`
 	Online     *[2]bool   `json:"online,omitempty"`
 	Result     *Result    `json:"result,omitempty"`
+	Emote      string     `json:"emote,omitempty" ts:"EmoteName"`
+	Heat       []int      `json:"heat,omitempty"` // spectators of Kraken: 100 cells, 0–99
 }
 
 // Error reports a rejected request. Ref is the "t" it answers.
@@ -364,7 +371,7 @@ type Fire struct {
 // Resign gives up the current match.
 type Resign struct{}
 
-// Spectate watches a match.
+// Spectate watches a match; an empty Match stops watching.
 type Spectate struct {
 	Match string `json:"match"`
 }
@@ -435,6 +442,15 @@ func (Resign) Type() string { return "resign" }
 func (Spectate) Type() string { return "spectate" }
 
 // Type implements Message.
+func (Emote) Type() string { return "emote" }
+
+// Type implements Message.
+func (Lobby) Type() string { return "lobby.games" }
+
+// Type implements Message.
+func (Ticker) Type() string { return "ticker" }
+
+// Type implements Message.
 func (Resume) Type() string { return "resume" }
 
 // Type implements Message.
@@ -453,5 +469,48 @@ var Enums = []struct {
 	{"TimeControl", []string{"2+1", "5+3"}},
 	{"Phase", []string{"placement", "battle", "finished"}},
 	{"EndReason", []string{"sunk", "resign", "timeout", "abandon", "abort"}},
-	{"MatchEventKind", []string{"placed", "battle_started", "volley", "suspended", "resumed", "controller", "presence", "finished"}},
+	{"MatchEventKind", []string{"placed", "battle_started", "volley", "suspended", "resumed", "controller", "presence", "finished", "emote"}},
+	{"EmoteName", Emotes},
+}
+
+// Emotes are the quick messages players can send in a match.
+var Emotes = []string{"gg", "glhf", "nice", "oops", "wow"}
+
+// Emote sends a quick message to everyone in the player's match.
+type Emote struct {
+	Emote string `json:"emote" ts:"EmoteName"`
+}
+
+// LiveGame is a match in the live games list.
+type LiveGame struct {
+	Match      string  `json:"match"`
+	Mode       string  `json:"mode" ts:"Mode"`
+	TC         string  `json:"tc" ts:"TimeControl"`
+	Rated      bool    `json:"rated"`
+	Exhibition bool    `json:"exhibition,omitempty"`
+	Seats      [2]Seat `json:"seats"`
+	Viewers    int     `json:"viewers"`
+}
+
+// Lobby is the live games list, sent when it changes (at most every 2 s).
+type Lobby struct {
+	Games []LiveGame `json:"games"`
+}
+
+// TickerItem is one finished game in the results ticker. Rating is the
+// winner's new rating in a rated game.
+type TickerItem struct {
+	Match  string `json:"match"`
+	Mode   string `json:"mode" ts:"Mode"`
+	Winner string `json:"winner"`
+	Loser  string `json:"loser"`
+	Rating int    `json:"rating,omitempty"`
+	Reason string `json:"reason" ts:"EndReason"`
+	Shots  int    `json:"shots"`
+	At     int64  `json:"at"`
+}
+
+// Ticker carries results: the latest few on connect, then each new one.
+type Ticker struct {
+	Items []TickerItem `json:"items"`
 }

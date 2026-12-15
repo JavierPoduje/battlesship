@@ -1,9 +1,10 @@
-import { type KeyboardEvent, useEffect, useRef } from "react";
+import { type CSSProperties, type KeyboardEvent, useEffect, useRef } from "react";
 import { type Cell, cellName, SIZE } from "../lib/fleet";
 import styles from "./Board.module.css";
 
 export type Tone = "water" | "miss" | "hit" | "sunk" | "ship" | "revealed" | "ghost" | "bad" | "target";
-export type Look = { glyph: string; tone: Tone; label: string };
+/** heat (0–99) shades the cell: Kraken's odds, shown to spectators. */
+export type Look = { glyph: string; tone: Tone; label: string; heat?: number | undefined };
 
 const columns = Array.from({ length: SIZE }, (_, i) => String.fromCharCode(65 + i));
 const rows = Array.from({ length: SIZE }, (_, i) => i);
@@ -110,6 +111,7 @@ export function Board({
 									aria-label={`${cellName(c)}, ${l.label}`}
 									tabIndex={interactive ? (c === focusCell ? 0 : -1) : undefined}
 									className={styles.cell}
+									style={l.heat ? ({ "--heat": `${l.heat}%` } as CSSProperties) : undefined}
 									onClick={interactive ? () => onActivate?.(c) : undefined}
 									onMouseEnter={interactive ? () => onCursor?.(c) : undefined}
 									onFocus={interactive ? () => c !== cursor && onCursor?.(c) : undefined}

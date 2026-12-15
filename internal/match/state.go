@@ -38,6 +38,9 @@ type Config struct {
 	TC    clock.TimeControl `json:"tc"`
 	Rated bool              `json:"rated"`
 	Seats [2]Seat           `json:"seats"`
+	// Exhibition is the endless bot-vs-bot game on the home page: never
+	// stored, counted or put in the ticker.
+	Exhibition bool `json:"exhibition,omitempty"`
 }
 
 // Kind is an event type.

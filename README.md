@@ -6,11 +6,14 @@ same match, same ratings, either side on either client.</p>
 
 ---
 
-> **Status: Phase 6 of 9, playable in the terminal and the browser.** Play a
+> **Status: Phase 7 of 9, playable in the terminal and the browser.** Play a
 > bot or a friend from either side, ranked or not. Your SSH key is your login;
 > it signs browsers in too (`ssh battlesship.com login CODE`, or `w` in the
 > menu for a QR code). Leaderboards, profiles with shot and placement
-> heatmaps, and replays of every finished game work on both clients. The full plan is in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+> heatmaps, and replays of every finished game work on both clients. You can
+> watch live games (the home page always shows Kraken vs Sonar with Kraken's
+> odds shaded in), follow the results ticker, and send quick emotes (`1`–`5`).
+> Replay and profile links unfurl into board images. The full plan is in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 The test that proves the idea is
 [`web/e2e/play.spec.ts` › cross-client](web/e2e/play.spec.ts): a browser opens a

@@ -63,6 +63,11 @@
 	background: color-mix(in srgb, var(--color-sonar) 14%, transparent);
 }
 
+/* Kraken's odds, for spectators: the likelier, the brighter the water. */
+.cell[style] {
+	background: color-mix(in srgb, var(--color-sonar) calc(var(--heat) * 0.35), transparent);
+}
+
 .cell[data-tone="miss"] {
 	color: var(--color-spray);
 }

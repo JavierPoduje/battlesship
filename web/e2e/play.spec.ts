@@ -48,6 +48,8 @@ test("a guest plays a bot in the browser, resigns, and the fleet verifies", asyn
 	await expect(enemy).toBeVisible({ timeout: 30_000 });
 	await shot(page, "battle");
 	await axe(page);
+	await page.getByRole("button", { name: /glhf/ }).click();
+	await expect(page.getByText(/: glhf$/)).toBeVisible();
 	for (const cell of ["E5", "F5"]) {
 		await enemy.getByRole("gridcell", { name: new RegExp(`^${cell}, water`) }).click({ timeout: 15_000 });
 		await expect(page.getByRole("grid", { name: "ENEMY WATERS" })).toBeVisible({ timeout: 15_000 });

@@ -77,3 +77,23 @@
 .play:hover {
 	background: var(--color-foam);
 }
+
+.caption {
+	margin: 0.5lh 0 0;
+	color: var(--color-mist);
+	font-size: 0.8125rem;
+	text-align: center;
+}
+
+.live {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 1lh 2ch;
+	text-align: left;
+	width: min(100%, 96ch);
+}
+
+.live > * {
+	flex: 1 1 40ch;
+}
