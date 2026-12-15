@@ -274,14 +274,39 @@ func (copyTable) EmoteGg() string {
 	return "gg"
 }
 
+// EmoteGlhf is "emote.glhf".
+func (copyTable) EmoteGlhf() string {
+	return "glhf"
+}
+
+// EmoteNice is "emote.nice".
+func (copyTable) EmoteNice() string {
+	return "nice"
+}
+
 // EmoteNiceShot is "emote.niceShot".
 func (copyTable) EmoteNiceShot() string {
 	return "nice shot"
 }
 
+// EmoteOops is "emote.oops".
+func (copyTable) EmoteOops() string {
+	return "oops"
+}
+
+// EmoteSaid is "emote.said".
+func (copyTable) EmoteSaid(name string, emote string) string {
+	return name + ": " + emote
+}
+
 // EmoteSalute is "emote.salute".
 func (copyTable) EmoteSalute() string {
 	return "o7"
+}
+
+// EmoteWow is "emote.wow".
+func (copyTable) EmoteWow() string {
+	return "wow"
 }
 
 // EndAccuracy is "end.accuracy".
@@ -552,6 +577,46 @@ func (copyTable) KeysTarget() string {
 // KeysUndo is "keys.undo".
 func (copyTable) KeysUndo() string {
 	return "undo"
+}
+
+// LiveExhibition is "live.exhibition".
+func (copyTable) LiveExhibition() string {
+	return "exhibition"
+}
+
+// LiveExhibitionBetween is "live.exhibitionBetween".
+func (copyTable) LiveExhibitionBetween() string {
+	return "Next exhibition starting shortly."
+}
+
+// LiveExhibitionTitle is "live.exhibitionTitle".
+func (copyTable) LiveExhibitionTitle() string {
+	return "LIVE EXHIBITION"
+}
+
+// LiveHeat is "live.heat".
+func (copyTable) LiveHeat() string {
+	return "shading: where Kraken thinks ships are"
+}
+
+// LiveNone is "live.none".
+func (copyTable) LiveNone() string {
+	return "No games at sea right now."
+}
+
+// LiveTitle is "live.title".
+func (copyTable) LiveTitle() string {
+	return "LIVE GAMES"
+}
+
+// LiveViewers is "live.viewers".
+func (copyTable) LiveViewers(count string) string {
+	return count + " watching"
+}
+
+// LiveWatch is "live.watch".
+func (copyTable) LiveWatch() string {
+	return "watch"
 }
 
 // MatchCasual is "match.casual".
@@ -927,6 +992,26 @@ func (copyTable) ShotSunk(cell string, ship string) string {
 // TermTooSmall is "term.tooSmall".
 func (copyTable) TermTooSmall(cols string, rows string, w string, h string) string {
 	return "Make me bigger: battlesship needs " + cols + "×" + rows + ", you have " + w + "×" + h + "."
+}
+
+// TickerItem is "ticker.item".
+func (copyTable) TickerItem(winner string, loser string, reason string, shots string) string {
+	return winner + " beat " + loser + " · " + reason + " · " + shots + " shots"
+}
+
+// TickerNone is "ticker.none".
+func (copyTable) TickerNone() string {
+	return "No results yet today."
+}
+
+// TickerShort is "ticker.short".
+func (copyTable) TickerShort(winner string, loser string, shots string) string {
+	return winner + " beat " + loser + " · " + shots + " shots"
+}
+
+// TickerTitle is "ticker.title".
+func (copyTable) TickerTitle() string {
+	return "RESULTS"
 }
 
 // TopColumns is "top.columns".

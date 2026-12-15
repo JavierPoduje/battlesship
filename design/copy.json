@@ -162,5 +162,22 @@
   "replay.deployed": "fleets deployed",
   "keys.pool": "pool",
   "keys.step": "step",
-  "keys.replay": "replay"
+  "keys.replay": "replay",
+  "live.title": "LIVE GAMES",
+  "live.none": "No games at sea right now.",
+  "live.exhibition": "exhibition",
+  "live.exhibitionTitle": "LIVE EXHIBITION",
+  "live.exhibitionBetween": "Next exhibition starting shortly.",
+  "live.watch": "watch",
+  "live.viewers": "{count} watching",
+  "live.heat": "shading: where Kraken thinks ships are",
+  "ticker.title": "RESULTS",
+  "ticker.none": "No results yet today.",
+  "ticker.item": "{winner} beat {loser} · {reason} · {shots} shots",
+  "emote.glhf": "glhf",
+  "emote.nice": "nice",
+  "emote.oops": "oops",
+  "emote.wow": "wow",
+  "emote.said": "{name}: {emote}",
+  "ticker.short": "{winner} beat {loser} · {shots} shots"
 }

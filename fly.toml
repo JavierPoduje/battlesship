@@ -60,3 +60,9 @@ kill_timeout = "30s"
 [[vm]]
   size = "shared-cpu-1x"
   memory = "512mb"
+
+# Prometheus metrics on a private port: Fly's managed Prometheus scrapes it
+# (free), and it is not reachable from the internet.
+[metrics]
+  port = 9091
+  path = "/metrics"

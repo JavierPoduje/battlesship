@@ -3,6 +3,8 @@ import type {
 	Clock,
 	Hello,
 	Identity,
+	LiveGame,
+	Lobby,
 	MatchEvent,
 	MatchSnapshot,
 	Presence,
@@ -10,6 +12,8 @@ import type {
 	RoomStatus,
 	Ship,
 	Shot,
+	Ticker,
+	TickerItem,
 } from "../proto/proto.gen";
 import { parseCell, shipCells } from "./fleet";
 
@@ -33,6 +37,10 @@ export type MatchView = {
 	msg: string;
 	/** Per seat: unknown, verified, or failed. */
 	verified: [Verify, Verify];
+	/** Spectators of Kraken: its odds per cell of the board it attacks, 0–99. */
+	heat?: number[] | undefined;
+	/** The last quick message, and when it arrived (local ms). */
+	emote?: { player: number; text: string; at: number } | undefined;
 };
 export type Verify = "unknown" | "ok" | "bad";
 
@@ -48,6 +56,10 @@ export type State = {
 	lastSeq: number;
 	/** serverNow − clientNow, ms. */
 	offset: number;
+	/** Live games, for watching. */
+	lobby: LiveGame[];
+	/** Recent results, newest first. */
+	ticker: TickerItem[];
 };
 
 export const initial: State = {
@@ -56,6 +68,8 @@ export const initial: State = {
 	queueAt: 0,
 	lastSeq: 0,
 	offset: 0,
+	lobby: [],
+	ticker: [],
 };
 
 const shipName = (s: Ship) =>
@@ -73,6 +87,11 @@ export type P = 0 | 1;
 /** The board viewer attacks (seat 1 for spectators) and the one they own. */
 export const opp = (m: MatchView): P => (m.s.you === 1 ? 0 : 1);
 export const mine = (m: MatchView): P => (m.s.you === 1 ? 1 : 0);
+/** The board Kraken attacks, when the server shades it with Kraken's odds. */
+export const heatBoard = (m: MatchView): P | undefined => {
+	const k = m.s.seats.findIndex((s) => s.client === "bot" && s.label === "kraken");
+	return k < 0 || !m.heat ? undefined : k === 0 ? 1 : 0;
+};
 export const myTurn = (m: MatchView) =>
 	m.s.phase === "battle" && m.s.you >= 0 && m.s.turn === m.s.you && m.s.controller;
 
@@ -93,6 +112,7 @@ export function fromSnapshot(s: MatchSnapshot, now: number): MatchView {
 		shots: [{}, {}],
 		sunk: [[], []],
 		own: s.own,
+		heat: s.heat,
 		clockAt: now,
 		msg: "",
 		verified: ["unknown", "unknown"],
@@ -163,6 +183,7 @@ export function applyEvent(prev: MatchView, e: MatchEvent, now: number): MatchVi
 			m.s.volley = e.volley;
 			setClock(e.clock);
 			m.msg = shotLine(m, e);
+			m.heat = e.heat;
 			break;
 		case "suspended":
 			setClock(e.clock);
@@ -187,8 +208,12 @@ export function applyEvent(prev: MatchView, e: MatchEvent, now: number): MatchVi
 				}
 			}
 			break;
+		case "emote":
+			if (e.emote) m.emote = { player: e.player, text: e.emote, at: now };
+			break;
 		case "finished":
 			m.s.phase = "finished";
+			m.heat = undefined;
 			if (e.result) m.s.result = e.result;
 			setClock(e.clock);
 			m.msg = "";
@@ -209,6 +234,9 @@ export function clockText(ms: number): string {
 	return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/** How many results the ticker keeps. */
+const TICKER = 8;
+
 /** Applies one server envelope to the client state. */
 export function reduce(st: State, env: ServerEnvelope, now: number): State {
 	const d = env.d as never;
@@ -222,6 +250,10 @@ export function reduce(st: State, env: ServerEnvelope, now: number): State {
 			return st;
 		case "presence":
 			return { ...st, presence: d as Presence };
+		case "lobby.games":
+			return { ...st, lobby: (d as Lobby).games };
+		case "ticker":
+			return { ...st, ticker: [...[...(d as Ticker).items].reverse(), ...st.ticker].slice(0, TICKER) };
 		case "queue.status": {
 			const q = d as QueueStatus;
 			if (!q.searching) return { ...st, queue: undefined, room: undefined };

@@ -3,6 +3,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io/fs"
@@ -60,11 +61,12 @@ func New(cfg Config) *Server {
 	}
 	if cfg.Stats != nil {
 		statsRoutes(mux, cfg.Stats, log)
+		ogRoutes(mux, cfg.Stats, log)
 	}
 	if cfg.Hub != nil {
 		mux.Handle("GET /ws", wsHandler(cfg.Hub, id.wsIdentity))
 	}
-	mux.Handle("GET /", spa(cfg.Static))
+	mux.Handle("GET /", spa(cfg.Static, cfg.PublicURL))
 
 	return &Server{
 		log: log,
@@ -98,7 +100,7 @@ func (s *Server) Shutdown(ctx context.Context) error { return s.http.Shutdown(ct
 // path gets index.html so the client router can handle it. Vite fingerprints
 // everything under /assets/, so those are cached forever; index.html is never
 // cached, so a deploy is picked up on the next load.
-func spa(static fs.FS) http.Handler {
+func spa(static fs.FS, public string) http.Handler {
 	files := http.FileServerFS(static)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
@@ -123,6 +125,9 @@ func spa(static fs.FS) http.Handler {
 		if err != nil {
 			http.Error(w, "web client not built: run `make web`", http.StatusServiceUnavailable)
 			return
+		}
+		if meta := ogMeta(public, path.Clean(r.URL.Path)); meta != "" {
+			index = bytes.Replace(index, []byte(`<meta property="og:title" content="battlesship" />`), []byte(meta), 1)
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")

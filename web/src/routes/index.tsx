@@ -1,9 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { Board } from "../components/Board";
 import { CopyCommand } from "../components/CopyCommand";
+import { LiveGames, Ticker, watchLook } from "../components/Live";
 import { Panel } from "../components/Panel";
 import { Sea } from "../components/Sea";
 import { copy, unicodeGlyphs as g } from "../design/tokens.gen";
-import { useGame } from "../lib/socket";
+import { heatBoard, opp } from "../lib/game";
+import { conn, useGame } from "../lib/socket";
 import styles from "./index.module.css";
 
 export const Route = createFileRoute("/")({
@@ -12,7 +16,9 @@ export const Route = createFileRoute("/")({
 
 /** The landing page: the brand, a live sea, the counters and two ways in. */
 function Splash() {
-	const { presence: p } = useGame();
+	const st = useGame();
+	const p = st.presence;
+	const show = useExhibition();
 	return (
 		<main className={styles.screen}>
 			<header className={styles.header}>
@@ -25,9 +31,22 @@ function Splash() {
 				<p className={styles.tagline}>{copy.appTagline}</p>
 			</header>
 
-			<Panel title={copy.boardEnemy} className={styles.board}>
-				<Sea />
-			</Panel>
+			{show ? (
+				<Panel title={copy.liveExhibitionTitle} className={styles.board}>
+					<Board
+						label={copy.liveExhibitionTitle}
+						look={watchLook(show, heatBoard(show) ?? opp(show), true)}
+					/>
+					<p className={styles.caption}>
+						{show.s.seats[0].label} vs {show.s.seats[1].label} ·{" "}
+						{show.s.phase === "finished" ? copy.liveExhibitionBetween : copy.liveHeat}
+					</p>
+				</Panel>
+			) : (
+				<Panel title={copy.boardEnemy} className={styles.board}>
+					<Sea />
+				</Panel>
+			)}
 
 			<p className={styles.status}>
 				<span className={styles.online}>{g.online}</span> {copy.presenceOnline({ count: p.online })} ·{" "}
@@ -41,7 +60,41 @@ function Splash() {
 				<CopyCommand />
 			</div>
 
+			<div className={styles.live}>
+				<Panel title={copy.liveTitle}>
+					<LiveGames games={st.lobby} />
+				</Panel>
+				<Panel title={copy.tickerTitle}>
+					<Ticker items={st.ticker} />
+				</Panel>
+			</div>
+
 			<footer className={styles.footer}>{copy.appNotAffiliated}</footer>
 		</main>
 	);
+}
+
+/**
+ * Watches the exhibition while the page is open, unless this browser is
+ * playing a match of its own. Returns the exhibition's view.
+ */
+function useExhibition() {
+	const st = useGame();
+	const id = st.lobby.find((x) => x.exhibition)?.match;
+	const playing = st.match !== undefined && st.match.s.you >= 0 && st.match.s.phase !== "finished";
+	useEffect(() => {
+		if (!id || playing) return;
+		conn.send({ t: "spectate", d: { match: id } });
+	}, [id, playing]);
+	useEffect(
+		() => () => {
+			const m = conn.state.match;
+			if (m && m.s.you < 0 && m.s.exhibition) {
+				conn.send({ t: "spectate", d: { match: "" } });
+				conn.update((s) => ({ ...s, match: undefined }));
+			}
+		},
+		[],
+	);
+	return st.match?.s.exhibition ? st.match : undefined;
 }
