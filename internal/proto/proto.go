@@ -45,6 +45,7 @@ var (
 	ClientMessages = []Message{
 		QueueJoin{},
 		QueueLeave{},
+		BotPlay{},
 		RoomCreate{},
 		RoomJoin{},
 		PlaceSubmit{},
@@ -329,6 +330,13 @@ type QueueJoin struct {
 	Ranked bool   `json:"ranked"`
 }
 
+// BotPlay starts an unrated game against a bot right away.
+type BotPlay struct {
+	Mode string `json:"mode" ts:"Mode"`
+	TC   string `json:"tc" ts:"TimeControl"`
+	Bot  string `json:"bot" ts:"BotName"`
+}
+
 // QueueLeave leaves matchmaking.
 type QueueLeave struct{}
 
@@ -406,6 +414,9 @@ func (QueueJoin) Type() string { return "queue.join" }
 func (QueueLeave) Type() string { return "queue.leave" }
 
 // Type implements Message.
+func (BotPlay) Type() string { return "bot.play" }
+
+// Type implements Message.
 func (RoomCreate) Type() string { return "room.create" }
 
 // Type implements Message.
@@ -437,6 +448,7 @@ var Enums = []struct {
 }{
 	{"ShipKind", []string{"carrier", "dreadnought", "cruiser", "submarine", "destroyer"}},
 	{"ClientKind", []string{"ssh", "web", "bot"}},
+	{"BotName", []string{"dinghy", "sonar", "kraken"}},
 	{"Mode", []string{"classic", "salvo"}},
 	{"TimeControl", []string{"2+1", "5+3"}},
 	{"Phase", []string{"placement", "battle", "finished"}},

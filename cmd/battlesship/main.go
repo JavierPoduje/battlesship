@@ -63,6 +63,8 @@ func run() error {
 		HostKeyPath: env("SSH_HOST_KEY_PATH", ".data/ssh_host_ed25519"),
 		Version:     version,
 		Logger:      log,
+		Hub:         h,
+		Accounts:    st,
 	})
 	if err != nil {
 		return err
@@ -94,7 +96,13 @@ func run() error {
 // over DATABASE_URL_DIRECT (Neon's unpooled endpoint; falls back to
 // DATABASE_URL), queries over the pooled DATABASE_URL. Without it (local
 // development) matches live in memory and vanish on restart.
-func openStore(ctx context.Context, log *slog.Logger) (hub.Store, func(), error) {
+// accountStore is everything the server needs from storage.
+type accountStore interface {
+	hub.Store
+	sshserver.Accounts
+}
+
+func openStore(ctx context.Context, log *slog.Logger) (accountStore, func(), error) {
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
 		log.Warn("DATABASE_URL not set: using the in-memory store")

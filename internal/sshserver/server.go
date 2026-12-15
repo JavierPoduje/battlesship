@@ -13,17 +13,15 @@ import (
 	"strings"
 	"time"
 
-	tea "charm.land/bubbletea/v2"
 	"charm.land/ssh"
 	"charm.land/wish/v2"
-	"charm.land/wish/v2/bubbletea"
 	"charm.land/wish/v2/ratelimiter"
 	"charm.land/wish/v2/recover"
 	gossh "golang.org/x/crypto/ssh"
 	"golang.org/x/time/rate"
 
 	"github.com/JavierPoduje/battlesship/internal/design"
-	"github.com/JavierPoduje/battlesship/internal/tui"
+	"github.com/JavierPoduje/battlesship/internal/hub"
 )
 
 // Config holds everything the SSH server needs from the environment.
@@ -38,6 +36,10 @@ type Config struct {
 	MaxPerIP    int
 	MaxTotal    int
 	Logger      *slog.Logger
+	// Hub is where sessions play; nil serves the TUI unconnected (tests).
+	Hub *hub.Hub
+	// Accounts links SSH keys to callsigns; nil means everyone is a guest.
+	Accounts Accounts
 }
 
 // Server wraps the Wish server with battlesship's middleware.
@@ -121,22 +123,31 @@ func (s *Server) Shutdown(ctx context.Context) error {
 
 // route sends interactive sessions to the TUI and commands to text handlers.
 func (s *Server) route() wish.Middleware {
-	tuiMW := bubbletea.Middleware(func(sess ssh.Session) (tea.Model, []tea.ProgramOption) {
-		return tui.NewSplash(tui.Options{ASCII: wantsASCII(sess), Seed: sessionSeed(sess)}), nil
-	})
 	return func(next ssh.Handler) ssh.Handler {
-		interactive := tuiMW(next)
 		return func(sess ssh.Session) {
 			args := sess.Command()
 			_, _, hasPTY := sess.Pty()
-			if hasPTY && (len(args) == 0 || (len(args) == 1 && args[0] == "ascii")) {
-				interactive(sess)
+			if hasPTY && interactive(args) {
+				s.play(sess, args, next)
 				return
 			}
 			s.command(sess, args)
 			next(sess)
 		}
 	}
+}
+
+// interactive says whether a command opens the game.
+func interactive(args []string) bool {
+	switch len(args) {
+	case 0:
+		return true
+	case 1:
+		return args[0] == "ascii"
+	case 2:
+		return args[0] == "join" || args[0] == "watch"
+	}
+	return false
 }
 
 // command answers non-interactive invocations. Output is plain text with no
@@ -165,6 +176,8 @@ func help() string {
 		"",
 		"  " + design.Copy.AppSshCommand() + "            play (needs a terminal: ssh -t)",
 		"  " + design.Copy.AppSshCommand() + " ascii      play with plain ASCII glyphs",
+		"  " + design.Copy.AppSshCommand() + " join CODE  join a friend's private room",
+		"  " + design.Copy.AppSshCommand() + " watch ID   watch a live game",
 		"  " + design.Copy.AppSshCommand() + " version    print the server version",
 		"  " + design.Copy.AppSshCommand() + " help       this message",
 	}, "\n")

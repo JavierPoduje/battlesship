@@ -184,9 +184,19 @@ func (copyTable) BoardEnemy() string {
 	return "ENEMY WATERS"
 }
 
+// BoardNamed is "board.named".
+func (copyTable) BoardNamed(name string) string {
+	return name + "'s waters"
+}
+
 // BoardTheirFleet is "board.theirFleet".
 func (copyTable) BoardTheirFleet() string {
 	return "THEIR FLEET"
+}
+
+// BoardTheirs is "board.theirs".
+func (copyTable) BoardTheirs() string {
+	return "THEIR WATERS"
 }
 
 // BoardYourFleet is "board.yourFleet".
@@ -197,6 +207,41 @@ func (copyTable) BoardYourFleet() string {
 // BoardYours is "board.yours".
 func (copyTable) BoardYours() string {
 	return "YOUR WATERS"
+}
+
+// ClaimDone is "claim.done".
+func (copyTable) ClaimDone(name string) string {
+	return "Welcome aboard, " + name + "."
+}
+
+// ClaimIntro is "claim.intro".
+func (copyTable) ClaimIntro() string {
+	return "Your SSH key becomes your login. No password, no email."
+}
+
+// ClaimKey is "claim.key".
+func (copyTable) ClaimKey() string {
+	return "key"
+}
+
+// ClaimLabel is "claim.label".
+func (copyTable) ClaimLabel() string {
+	return "callsign"
+}
+
+// ClaimOk is "claim.ok".
+func (copyTable) ClaimOk() string {
+	return "looks good"
+}
+
+// ClaimRules is "claim.rules".
+func (copyTable) ClaimRules() string {
+	return "3-16 chars · a-z 0-9 _ - · starts with a letter"
+}
+
+// ClaimTitle is "claim.title".
+func (copyTable) ClaimTitle() string {
+	return "CLAIM A CALLSIGN"
 }
 
 // ConnContinuedTerminal is "conn.continuedTerminal".
@@ -239,9 +284,59 @@ func (copyTable) EmoteSalute() string {
 	return "o7"
 }
 
+// EndAccuracy is "end.accuracy".
+func (copyTable) EndAccuracy() string {
+	return "accuracy"
+}
+
+// EndDefeat is "end.defeat".
+func (copyTable) EndDefeat() string {
+	return "DEFEAT"
+}
+
 // EndLoss is "end.loss".
 func (copyTable) EndLoss() string {
 	return "Defeat. Your fleet rests on the seabed."
+}
+
+// EndOver is "end.over".
+func (copyTable) EndOver() string {
+	return "GAME OVER"
+}
+
+// EndReasonAbandon is "end.reasonAbandon".
+func (copyTable) EndReasonAbandon() string {
+	return "opponent left"
+}
+
+// EndReasonAbort is "end.reasonAbort".
+func (copyTable) EndReasonAbort() string {
+	return "aborted · not rated"
+}
+
+// EndReasonResign is "end.reasonResign".
+func (copyTable) EndReasonResign() string {
+	return "by resignation"
+}
+
+// EndReasonSunk is "end.reasonSunk".
+func (copyTable) EndReasonSunk() string {
+	return "every ship sunk"
+}
+
+// EndReasonTimeout is "end.reasonTimeout".
+func (copyTable) EndReasonTimeout() string {
+	return "on time"
+}
+
+// EndReplay is "end.replay".
+func (copyTable) EndReplay(id string) string {
+	return "replay: battlesship.com/g/" + id
+}
+
+// EndShots is "end.shots".
+func (copyTable) EndShots() string {
+	return "shots"
 }
 
 // EndVerified is "end.verified".
@@ -254,9 +349,74 @@ func (copyTable) EndVerifyFailed() string {
 	return "Fleet commitment did not match. This should never happen; it has been reported."
 }
 
+// EndVictory is "end.victory".
+func (copyTable) EndVictory() string {
+	return "VICTORY"
+}
+
 // EndWin is "end.win".
 func (copyTable) EndWin() string {
 	return "Victory. The sea is yours."
+}
+
+// EndWonBy is "end.wonBy".
+func (copyTable) EndWonBy(name string) string {
+	return name + " wins"
+}
+
+// HelpClassic is "help.classic".
+func (copyTable) HelpClassic() string {
+	return "Classic: one shot per turn."
+}
+
+// HelpClock is "help.clock".
+func (copyTable) HelpClock() string {
+	return "Your clock only runs on your turn."
+}
+
+// HelpGoal is "help.goal".
+func (copyTable) HelpGoal() string {
+	return "Sink all five enemy ships first."
+}
+
+// HelpKeyAim is "help.keyAim".
+func (copyTable) HelpKeyAim() string {
+	return "aim, move"
+}
+
+// HelpKeyFire is "help.keyFire".
+func (copyTable) HelpKeyFire() string {
+	return "fire, place, select"
+}
+
+// HelpKeyMode is "help.keyMode".
+func (copyTable) HelpKeyMode() string {
+	return "mode · clock"
+}
+
+// HelpKeyRotate is "help.keyRotate".
+func (copyTable) HelpKeyRotate() string {
+	return "rotate · resign"
+}
+
+// HelpKeysTitle is "help.keysTitle".
+func (copyTable) HelpKeysTitle() string {
+	return "KEYS"
+}
+
+// HelpMouse is "help.mouse".
+func (copyTable) HelpMouse() string {
+	return "Mouse works too: click to fire."
+}
+
+// HelpSalvo is "help.salvo".
+func (copyTable) HelpSalvo() string {
+	return "Salvo: one shot per ship afloat."
+}
+
+// HelpTitle is "help.title".
+func (copyTable) HelpTitle() string {
+	return "HOW TO PLAY"
 }
 
 // KeysAim is "keys.aim".
@@ -274,6 +434,21 @@ func (copyTable) KeysBack() string {
 	return "back"
 }
 
+// KeysClaim is "keys.claim".
+func (copyTable) KeysClaim() string {
+	return "claim"
+}
+
+// KeysClock is "keys.clock".
+func (copyTable) KeysClock() string {
+	return "clock"
+}
+
+// KeysCloseRoom is "keys.closeRoom".
+func (copyTable) KeysCloseRoom() string {
+	return "close room"
+}
+
 // KeysEmote is "keys.emote".
 func (copyTable) KeysEmote() string {
 	return "emote"
@@ -287,6 +462,46 @@ func (copyTable) KeysFire() string {
 // KeysHelp is "keys.help".
 func (copyTable) KeysHelp() string {
 	return "help"
+}
+
+// KeysJoin is "keys.join".
+func (copyTable) KeysJoin() string {
+	return "join"
+}
+
+// KeysLeaveQueue is "keys.leaveQueue".
+func (copyTable) KeysLeaveQueue() string {
+	return "leave queue"
+}
+
+// KeysMenu is "keys.menu".
+func (copyTable) KeysMenu() string {
+	return "menu"
+}
+
+// KeysMode is "keys.mode".
+func (copyTable) KeysMode() string {
+	return "mode"
+}
+
+// KeysMove is "keys.move".
+func (copyTable) KeysMove() string {
+	return "move"
+}
+
+// KeysNewGame is "keys.newGame".
+func (copyTable) KeysNewGame() string {
+	return "new game"
+}
+
+// KeysOpen is "keys.open".
+func (copyTable) KeysOpen() string {
+	return "open"
+}
+
+// KeysPlace is "keys.place".
+func (copyTable) KeysPlace() string {
+	return "place"
 }
 
 // KeysQuit is "keys.quit".
@@ -309,14 +524,94 @@ func (copyTable) KeysSelect() string {
 	return "select"
 }
 
+// KeysTarget is "keys.target".
+func (copyTable) KeysTarget() string {
+	return "target"
+}
+
+// KeysUndo is "keys.undo".
+func (copyTable) KeysUndo() string {
+	return "undo"
+}
+
+// MatchCasual is "match.casual".
+func (copyTable) MatchCasual() string {
+	return "casual"
+}
+
+// MatchRated is "match.rated".
+func (copyTable) MatchRated() string {
+	return "rated"
+}
+
+// MatchReadOnly is "match.readOnly".
+func (copyTable) MatchReadOnly() string {
+	return "Continued in another window. This one is watching."
+}
+
+// MatchResignConfirm is "match.resignConfirm".
+func (copyTable) MatchResignConfirm() string {
+	return "Resign this game?  y yes  n no"
+}
+
+// MatchSalvoTargets is "match.salvoTargets".
+func (copyTable) MatchSalvoTargets(count string, total string) string {
+	return count + " of " + total + " targets set"
+}
+
+// MatchWatching is "match.watching".
+func (copyTable) MatchWatching(count string) string {
+	return count + " watching"
+}
+
+// MenuAtSea is "menu.atSea".
+func (copyTable) MenuAtSea() string {
+	return "AT SEA NOW"
+}
+
+// MenuBotDinghy is "menu.botDinghy".
+func (copyTable) MenuBotDinghy() string {
+	return "Dinghy · fires blind"
+}
+
+// MenuBotKraken is "menu.botKraken".
+func (copyTable) MenuBotKraken() string {
+	return "Kraken · plays the odds"
+}
+
+// MenuBotSonar is "menu.botSonar".
+func (copyTable) MenuBotSonar() string {
+	return "Sonar · hunts hits"
+}
+
+// MenuBrowserTwin is "menu.browserTwin".
+func (copyTable) MenuBrowserTwin() string {
+	return "Same game in a browser: battlesship.com"
+}
+
+// MenuChooseBot is "menu.chooseBot".
+func (copyTable) MenuChooseBot() string {
+	return "PLAY A BOT"
+}
+
 // MenuHelp is "menu.help".
 func (copyTable) MenuHelp() string {
 	return "Help"
 }
 
+// MenuInQueue is "menu.inQueue".
+func (copyTable) MenuInQueue(count string) string {
+	return count + " in queue"
+}
+
 // MenuLeaderboard is "menu.leaderboard".
 func (copyTable) MenuLeaderboard() string {
 	return "Leaderboard"
+}
+
+// MenuPlay is "menu.play".
+func (copyTable) MenuPlay() string {
+	return "PLAY"
 }
 
 // MenuProfile is "menu.profile".
@@ -339,6 +634,21 @@ func (copyTable) MenuRoom() string {
 	return "Private room"
 }
 
+// MenuRoomCreate is "menu.roomCreate".
+func (copyTable) MenuRoomCreate() string {
+	return "Open a room"
+}
+
+// MenuRoomJoin is "menu.roomJoin".
+func (copyTable) MenuRoomJoin() string {
+	return "Join with a code"
+}
+
+// MenuSettings is "menu.settings".
+func (copyTable) MenuSettings(mode string, tc string) string {
+	return mode + " · " + tc
+}
+
 // MenuVsBot is "menu.vsBot".
 func (copyTable) MenuVsBot() string {
 	return "Play a bot"
@@ -349,9 +659,39 @@ func (copyTable) MenuWatch() string {
 	return "Watch live"
 }
 
+// MenuYou is "menu.you".
+func (copyTable) MenuYou() string {
+	return "YOU"
+}
+
+// PlacementDeployBy is "placement.deployBy".
+func (copyTable) PlacementDeployBy(time string) string {
+	return time + " to deploy"
+}
+
+// PlacementDeployed is "placement.deployed".
+func (copyTable) PlacementDeployed() string {
+	return "deployed"
+}
+
+// PlacementDeploying is "placement.deploying".
+func (copyTable) PlacementDeploying() string {
+	return "deploying…"
+}
+
+// PlacementEnemy is "placement.enemy".
+func (copyTable) PlacementEnemy() string {
+	return "ENEMY"
+}
+
 // PlacementHint is "placement.hint".
 func (copyTable) PlacementHint() string {
 	return "Place every ship. Ships may touch, never overlap."
+}
+
+// PlacementPlacing is "placement.placing".
+func (copyTable) PlacementPlacing() string {
+	return "placing"
 }
 
 // PlacementReady is "placement.ready".
@@ -384,9 +724,59 @@ func (copyTable) QueueBotFallback() string {
 	return "No captains nearby. A bot is taking the helm."
 }
 
+// QueueCaptains is "queue.captains".
+func (copyTable) QueueCaptains() string {
+	return "captains"
+}
+
+// QueueElapsed is "queue.elapsed".
+func (copyTable) QueueElapsed() string {
+	return "in queue"
+}
+
+// QueueQuick is "queue.quick".
+func (copyTable) QueueQuick() string {
+	return "QUICK PLAY"
+}
+
+// QueueRanked is "queue.ranked".
+func (copyTable) QueueRanked() string {
+	return "RANKED"
+}
+
 // QueueSearching is "queue.searching".
 func (copyTable) QueueSearching(range_ string, rating string) string {
 	return "Searching for a captain within " + range_ + " of " + rating + "…"
+}
+
+// QueueSearchingCount is "queue.searchingCount".
+func (copyTable) QueueSearchingCount(count string) string {
+	return count + " searching"
+}
+
+// RoomCodeLabel is "room.codeLabel".
+func (copyTable) RoomCodeLabel() string {
+	return "code"
+}
+
+// RoomJoinTitle is "room.joinTitle".
+func (copyTable) RoomJoinTitle() string {
+	return "JOIN A ROOM"
+}
+
+// RoomShare is "room.share".
+func (copyTable) RoomShare() string {
+	return "Share this code. Your opponent runs"
+}
+
+// RoomTitle is "room.title".
+func (copyTable) RoomTitle() string {
+	return "PRIVATE ROOM"
+}
+
+// RoomWaiting is "room.waiting".
+func (copyTable) RoomWaiting() string {
+	return "Waiting for the other captain…"
 }
 
 // ShipCarrier is "ship.carrier".
@@ -467,4 +857,19 @@ func (copyTable) TurnTheirs(name string) string {
 // TurnYours is "turn.yours".
 func (copyTable) TurnYours() string {
 	return "Your shot, captain."
+}
+
+// YouGuest is "you.guest".
+func (copyTable) YouGuest(name string) string {
+	return name + " · c claim a callsign"
+}
+
+// YouGuestNoKey is "you.guestNoKey".
+func (copyTable) YouGuestNoKey(name string) string {
+	return name + " · connect with an SSH key to claim a callsign"
+}
+
+// YouUnrated is "you.unrated".
+func (copyTable) YouUnrated() string {
+	return "unrated"
 }

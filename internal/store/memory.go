@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"sync"
 
+	"github.com/JavierPoduje/battlesship/internal/auth"
 	"github.com/JavierPoduje/battlesship/internal/game"
 	"github.com/JavierPoduje/battlesship/internal/match"
 	"github.com/JavierPoduje/battlesship/internal/rating"
@@ -22,6 +23,8 @@ type Memory struct {
 	ratings  map[string]rating.Rating // player|pool
 	Finished []FinishedGame           // in finish order
 	nextID   int
+	handles  map[string]string    // callsign → id
+	keys     map[string][2]string // fingerprint → id, handle
 }
 
 // FinishedGame is what Memory remembers about a finished rated game.
@@ -36,7 +39,10 @@ type FinishedGame struct {
 
 // NewMemory returns an empty store.
 func NewMemory() *Memory {
-	return &Memory{events: map[string][][]byte{}, ratings: map[string]rating.Rating{}}
+	return &Memory{
+		events: map[string][][]byte{}, ratings: map[string]rating.Rating{},
+		handles: map[string]string{}, keys: map[string][2]string{},
+	}
 }
 
 // CreateAccount returns a fresh account id.
@@ -45,6 +51,31 @@ func (m *Memory) CreateAccount(_ context.Context, handle string) (string, error)
 	defer m.mu.Unlock()
 	m.nextID++
 	return fmt.Sprintf("acct-%d-%s", m.nextID, handle), nil
+}
+
+// AccountByKey finds the account an SSH key belongs to.
+func (m *Memory) AccountByKey(_ context.Context, fingerprint string) (id, handle string, ok bool, err error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	a, ok := m.keys[fingerprint]
+	return a[0], a[1], ok, nil
+}
+
+// Claim creates an account with this callsign and binds the SSH key to it.
+func (m *Memory) Claim(_ context.Context, handle, fingerprint, _ string) (string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, taken := m.handles[handle]; taken {
+		return "", auth.ErrCallsignTaken
+	}
+	if _, linked := m.keys[fingerprint]; linked {
+		return "", ErrKeyLinked
+	}
+	m.nextID++
+	id := fmt.Sprintf("00000000-0000-4000-8000-%012d", m.nextID)
+	m.handles[handle] = id
+	m.keys[fingerprint] = [2]string{id, handle}
+	return id, nil
 }
 
 func (m *Memory) appendLocked(id string, e match.Event) error {
