@@ -146,5 +146,21 @@
   "open.scan": "Scan this, or open the link. It signs that browser in as {name}.",
   "open.expires": "single use · expires in 2 minutes",
   "you.welcomeBack": "Welcome back, {name}.",
-  "keys.browser": "open in browser"
+  "keys.browser": "open in browser",
+  "top.title": "LEADERBOARD · {pool}",
+  "top.empty": "Nobody is listed yet: ten rated games and a settled rating put a captain here.",
+  "top.columns": "  #  callsign            rating      W      L",
+  "profile.games": "{games} games · {accuracy}% hits · {shots} shots to win",
+  "profile.noGames": "No finished games yet.",
+  "profile.unrated": "no rated games yet",
+  "profile.firstShots": "FIRST SHOTS",
+  "profile.placement": "FLEET PLACEMENT",
+  "profile.recent": "RECENT GAMES",
+  "profile.notFound": "No captain called {name}.",
+  "replay.title": "REPLAY",
+  "replay.step": "volley {n} of {total}",
+  "replay.deployed": "fleets deployed",
+  "keys.pool": "pool",
+  "keys.step": "step",
+  "keys.replay": "replay"
 }

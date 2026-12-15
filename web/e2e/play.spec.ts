@@ -58,6 +58,29 @@ test("a guest plays a bot in the browser, resigns, and the fleet verifies", asyn
 	await expect(page.getByText("Fleet verified")).toBeVisible();
 	await shot(page, "game-over");
 	await axe(page);
+
+	// The replay opens on the final position; arrows step through it.
+	await page.getByRole("link", { name: /replay: battlesship\.com\/g\// }).click();
+	const step = page.getByText(/^volley \d+ of \d+/);
+	await expect(step).toBeVisible();
+	const [, n] = (await step.textContent())?.match(/of (\d+)/) ?? [];
+	await expect(step).toContainText(`volley ${n} of ${n}`);
+	await expect(page.getByText(/ wins/)).toBeVisible();
+	await page.keyboard.press("ArrowLeft");
+	await expect(step).toContainText(`volley ${Number(n) - 1} of ${n}`);
+	await page.keyboard.press("Home");
+	await expect(page.getByText("fleets deployed")).toBeVisible();
+	await expect(page.locator('[data-tone="hit"], [data-tone="miss"], [data-tone="sunk"]')).toHaveCount(0);
+	await expect(page.locator('[data-tone="revealed"]')).toHaveCount(34); // both fleets, 17 cells each
+	await shot(page, "replay");
+	await axe(page);
+
+	// Nobody has played ten rated games here yet.
+	await page.getByRole("link", { name: "leaderboard" }).click();
+	await expect(page.getByText(/Nobody is listed yet/)).toBeVisible();
+	await page.getByRole("link", { name: "salvo" }).click();
+	await expect(page.getByRole("heading", { name: "LEADERBOARD · SALVO" })).toBeVisible();
+	await axe(page);
 	expect(errors).toEqual([]);
 });
 
@@ -97,6 +120,7 @@ test("cross-client: a browser and a terminal play one game", async ({ page }) =>
 			.getByRole("grid", { name: "ENEMY WATERS" })
 			.getByRole("gridcell", { name: new RegExp(`^${name},`) });
 		await Promise.race([cell.click({ timeout: 60_000 }), over.waitFor({ timeout: 60_000 })]);
+		if (await over.isVisible()) break; // the terminal sank us first
 		// Wait for the shot to land before aiming the next one.
 		const landed = page
 			.getByRole("region", { name: /ENEMY WATERS|THEIR WATERS/ })

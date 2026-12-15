@@ -86,8 +86,11 @@ func app(guest bool, out *sent, now time.Time) *App {
 	}
 	a := New(Options{
 		Identity: id, Fingerprint: "SHA256:AxWK4WLxmBGeucYq7pQUMk7eY4x/EpzGOxr1PD+azao", Send: out.send,
-		Claim: func(h string) (proto.Identity, error) { return proto.Identity{ID: "n", Label: h}, nil },
-		Now:   func() time.Time { return now },
+		Claim:   func(h string) (proto.Identity, error) { return proto.Identity{ID: "n", Label: h}, nil },
+		Now:     func() time.Time { return now },
+		Top:     func(string) (proto.Leaderboard, error) { return sampleTop(), nil },
+		Profile: func(string) (proto.Profile, error) { return sampleProfile(), nil },
+		Replay:  func(string) (proto.Replay, error) { return sampleReplay(), nil },
 	})
 	a.Update(ServerMsg(proto.Encode(0, proto.Presence{Online: 412, Terminal: 252, Web: 160, AtSea: 37, Queue: 9})))
 	return a
@@ -188,9 +191,28 @@ func screens() map[string]func() *App {
 		},
 		"game_over": func() *App {
 			f := newFixture(game.Classic, true).place().shots(400)
-			f.c.SetDeltas([2]int{12, -12})
+			f.c.SetEnd(match.End{Rated: f.c.S.End.Rated, Deltas: [2]int{12, -12}})
 			a := app(false, &sent{}, f.now)
 			feed(a, f.snapshot(0))
+			return a
+		},
+		"top": func() *App {
+			a := app(false, &sent{}, t0)
+			a.Update(a.openTop()())
+			a.key("down")
+			return a
+		},
+		"profile": func() *App {
+			a := app(false, &sent{}, t0)
+			a.Update(a.openProfile("kestrel", scrMenu)())
+			return a
+		},
+		"replay": func() *App {
+			a := app(false, &sent{}, t0)
+			a.Update(a.openReplay("x", scrMenu)())
+			for range 9 {
+				a.key("right")
+			}
 			return a
 		},
 		"open_web": func() *App {
@@ -389,5 +411,106 @@ func TestClaimSubmits(t *testing.T) {
 	a.Update(cmd())
 	if a.me.Label != "kestrel" || a.me.Guest || a.screen != scrMenu || !strings.Contains(a.flash, "Welcome aboard") {
 		t.Fatalf("after claim: %+v screen %v flash %q", a.me, a.screen, a.flash)
+	}
+}
+
+func sampleTop() proto.Leaderboard {
+	lb := proto.Leaderboard{Pool: "classic"}
+	for i, h := range []string{"vexer", "kestrel", "marlow", "tidewater", "osprey", "bilge_rat", "nautilus"} {
+		lb.Rows = append(lb.Rows, proto.LeaderRow{Rank: i + 1, Handle: h, Rating: 1810 - 37*i, RD: 60 + i, Games: 40 - i, Wins: 30 - 2*i, Losses: 10 + i})
+	}
+	return lb
+}
+
+func sampleProfile() proto.Profile {
+	p := proto.Profile{
+		Handle: "kestrel", Games: 48, Accuracy: 41, ShotsToWin: 58.3,
+		Pools: []proto.PoolStats{
+			{Pool: "classic", Rating: 1773, RD: 61, Rank: 2, Games: 39, Wins: 28, Losses: 11},
+			{Pool: "salvo", Rating: 1544, RD: 140, Provisional: true, Games: 6, Wins: 4, Losses: 2},
+		},
+		FirstShots: make([]int, 100), Placement: make([]int, 100),
+	}
+	for i := range 40 {
+		p.Pools[0].History = append(p.Pools[0].History, proto.RatingPoint{At: int64(i), Rating: 1500 + 7*i - 20*(i%3)})
+	}
+	for i := range 100 {
+		p.FirstShots[i] = (i * 7) % 11 / 3
+		p.Placement[i] = (i%10 + i/10) % 6
+	}
+	for i, o := range []string{"vexer", "marlow", "Dinghy", "osprey", "tidewater", "nautilus"} {
+		res, d := "win", 9+i
+		if i%3 == 1 {
+			res, d = "loss", -11
+		}
+		p.Recent = append(p.Recent, proto.GameLine{ID: "g" + o, Pool: "classic", Rated: o != "Dinghy", Opponent: o, Result: res, Reason: "sunk", Delta: d, Shots: 50 + i})
+	}
+	return p
+}
+
+// sampleReplay is a real game: placed by the engine, eight volleys, a resignation.
+func sampleReplay() proto.Replay {
+	cfg := match.Config{
+		ID: "REPLAY01", Mode: game.Classic, TC: clock.Blitz,
+		Seats: [2]match.Seat{{Player: "a", Label: "kestrel", Client: "ssh"}, {Player: "b", Label: "vexer", Client: "web"}},
+	}
+	c := match.New(cfg, t0, rand.New(rand.NewPCG(3, 3)))
+	_, _ = c.Place(t0, 0, nil)
+	_, _ = c.Place(t0, 1, nil)
+	for i := range 8 {
+		p := c.S.Game.Turn()
+		if _, err := c.Fire(t0.Add(time.Duration(i+1)*time.Second), p, []game.Cell{game.Cell(11*i + p)}); err != nil {
+			panic(err)
+		}
+	}
+	_, _ = c.Resign(t0.Add(time.Minute), c.S.Game.Turn())
+	var evs []match.Event
+	for _, e := range c.Log {
+		evs = append(evs, e.Event)
+	}
+	r, err := match.Replay(evs)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+func TestRecordScreens(t *testing.T) {
+	a := app(false, &sent{}, t0)
+	var asked string
+	a.opts.Top = func(pool string) (proto.Leaderboard, error) { asked = pool; return sampleTop(), nil }
+	a.opts.Profile = func(h string) (proto.Profile, error) { asked = h; return sampleProfile(), nil }
+	a.opts.Replay = func(id string) (proto.Replay, error) { asked = id; return sampleReplay(), nil }
+	run := func(cmd tea.Cmd) {
+		if cmd != nil {
+			a.Update(cmd())
+		}
+	}
+	run(a.openTop())
+	run(a.key("tab"))
+	if asked != "salvo" {
+		t.Fatalf("tab asked for %q", asked)
+	}
+	a.key("down")
+	run(a.key("enter"))
+	if asked != "kestrel" || a.screen != scrProfile {
+		t.Fatalf("enter on row 2 opened %q (screen %v)", asked, a.screen)
+	}
+	a.key("down")
+	run(a.key("enter"))
+	if asked != "gmarlow" || a.screen != scrReplay {
+		t.Fatalf("enter on a recent game opened %q", asked)
+	}
+	a.key("end")
+	if !strings.Contains(ansi.Strip(a.View().Content), "volley 8 of 8") {
+		t.Fatal("end did not jump to the last volley")
+	}
+	a.key("esc")
+	if a.screen != scrProfile {
+		t.Fatalf("esc from a replay went to %v", a.screen)
+	}
+	a.key("esc")
+	if a.screen != scrTop {
+		t.Fatalf("esc from a profile went to %v", a.screen)
 	}
 }

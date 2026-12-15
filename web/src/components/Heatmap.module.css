@@ -1,0 +1,12 @@
+.grid {
+	display: grid;
+	grid-template-columns: repeat(10, 1fr);
+	gap: 2px;
+	width: min(100%, 22ch);
+	aspect-ratio: 1;
+}
+
+.grid span {
+	background: color-mix(in oklab, var(--tone) var(--heat), var(--color-hull));
+	border-radius: 1px;
+}

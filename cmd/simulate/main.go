@@ -139,7 +139,8 @@ func simulate(i int, seed uint64, st *store.Memory, accounts []string, s *stats)
 	} else {
 		cfg.Seats = [2]match.Seat{{Player: "guest:x", Label: "x", Client: "web"}, {Player: "bot:sonar", Label: "sonar", Client: "bot"}}
 	}
-	now := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC).Add(time.Duration(i) * time.Minute)
+	// Far enough ahead that the accounts are old enough to be rated.
+	now := time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC).Add(time.Duration(i) * time.Minute)
 	m := &sim{c: match.New(cfg, now, r), shadow: &match.State{}, st: st, s: s, r: r, now: now}
 	m.c.Online = [2]bool{true, true}
 	if err := m.commit(m.c.Log[:1]); err != nil {
@@ -277,11 +278,11 @@ func (m *sim) commit(entries []match.Entry) error {
 		}
 	}
 	if fin != nil {
-		d, err := m.st.Finish(ctx, m.c.S, *fin)
+		end, err := m.st.Finish(ctx, m.c.S, *fin)
 		if err != nil {
 			return err
 		}
-		m.c.SetDeltas(d)
+		m.c.SetEnd(end)
 		entries = m.c.Log[len(m.c.Log)-len(entries):] // views refreshed with deltas
 	}
 	for _, en := range entries {

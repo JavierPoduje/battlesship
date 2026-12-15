@@ -42,6 +42,8 @@ type Config struct {
 	Accounts Accounts
 	// PublicURL is the web address "open in browser" links point at.
 	PublicURL string
+	// Stats serves the leaderboard, profiles and replays; nil: none.
+	Stats Stats
 }
 
 // Server wraps the Wish server with battlesship's middleware.
@@ -147,7 +149,7 @@ func interactive(args []string) bool {
 	case 1:
 		return args[0] == "ascii"
 	case 2:
-		return args[0] == "join" || args[0] == "watch"
+		return args[0] == "join" || args[0] == "watch" || args[0] == "replay"
 	}
 	return false
 }
@@ -173,6 +175,12 @@ func (s *Server) command(sess ssh.Session, args []string) {
 			_ = sess.Exit(1)
 			return
 		}
+	case "top", "stats":
+		if err := s.record(sess, args); err != nil {
+			wish.Errorln(sess, err.Error())
+			_ = sess.Exit(1)
+			return
+		}
 	case "", "help":
 		wish.Println(sess, help())
 	default:
@@ -191,6 +199,9 @@ func help() string {
 		"  " + design.Copy.AppSshCommand() + " ascii      play with plain ASCII glyphs",
 		"  " + design.Copy.AppSshCommand() + " join CODE  join a friend's private room",
 		"  " + design.Copy.AppSshCommand() + " watch ID   watch a live game",
+		"  " + design.Copy.AppSshCommand() + " replay ID  replay a finished game",
+		"  " + design.Copy.AppSshCommand() + " top [classic|salvo] [--json]   the leaderboard",
+		"  " + design.Copy.AppSshCommand() + " stats NAME [--json]            a captain's record",
 		"  " + design.Copy.AppSshCommand() + " login CODE sign in a browser (the code is on battlesship.com/signin)",
 		"  " + design.Copy.AppSshCommand() + " version    print the server version",
 		"  " + design.Copy.AppSshCommand() + " help       this message",

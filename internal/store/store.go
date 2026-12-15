@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -24,6 +25,7 @@ import (
 	"github.com/JavierPoduje/battlesship/internal/auth"
 	"github.com/JavierPoduje/battlesship/internal/game"
 	"github.com/JavierPoduje/battlesship/internal/match"
+	"github.com/JavierPoduje/battlesship/internal/proto"
 	"github.com/JavierPoduje/battlesship/internal/rating"
 	"github.com/JavierPoduje/battlesship/internal/store/db"
 )
@@ -59,6 +61,9 @@ func isAccount(player string) bool { return !strings.Contains(player, ":") }
 type Postgres struct {
 	pool *pgxpool.Pool
 	q    *db.Queries
+
+	lbMu sync.Mutex
+	lb   map[game.Mode]proto.Leaderboard // nil after a finish: rebuilt on read
 }
 
 // Migrate applies pending migrations. Use the direct (unpooled) URL:
@@ -190,14 +195,17 @@ func (s *Postgres) append(ctx context.Context, q *db.Queries, st *match.State, e
 // Finish records the Finished event, the match result and, for a rated
 // game, both ratings and their history, all in one transaction. It returns
 // the rating deltas (also written into the stored event).
-func (s *Postgres) Finish(ctx context.Context, st *match.State, e match.Event) (deltas [2]int, err error) {
+func (s *Postgres) Finish(ctx context.Context, st *match.State, e match.Event) (stored match.End, err error) {
 	c := st.Config
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		deltas = [2]int{}
+		deltas := [2]int{}
+		end := *e.End
+		end.Rated = false
+		var before [2]rating.Rating
 		if rated(st, e) {
-			var before [2]rating.Rating
 			// Lock in a fixed order so two finishing games never deadlock.
+			// The locks also serialize the anti-farming count for a pair.
 			order := [2]int{0, 1}
 			if c.Seats[1].Player < c.Seats[0].Player {
 				order = [2]int{1, 0}
@@ -212,6 +220,13 @@ func (s *Postgres) Finish(ctx context.Context, st *match.State, e match.Event) (
 				}
 				before[p] = rating.Rating{R: row.Rating, RD: row.Rd, Vol: row.Vol}
 			}
+			ok, err := s.eligible(ctx, q, c, e.At)
+			if err != nil {
+				return err
+			}
+			end.Rated = ok
+		}
+		if end.Rated {
 			after := Rate(before, e.End.Winner)
 			for p := range 2 {
 				won := 0
@@ -233,9 +248,9 @@ func (s *Postgres) Finish(ctx context.Context, st *match.State, e match.Event) (
 				deltas[p] = Delta(before[p], after[p])
 			}
 		}
-		end := *e.End
 		end.Deltas = deltas
 		e.End = &end
+		stored = end
 		if err := s.append(ctx, q, st, e); err != nil {
 			return err
 		}
@@ -249,9 +264,13 @@ func (s *Postgres) Finish(ctx context.Context, st *match.State, e match.Event) (
 			P1Commit: text(commits[0]), P2Commit: text(commits[1]),
 			P1RatingDelta: pgtype.Int4{Int32: int32(deltas[0]), Valid: true},
 			P2RatingDelta: pgtype.Int4{Int32: int32(deltas[1]), Valid: true},
+			Rated:         end.Rated,
 		})
 	})
-	return deltas, err
+	if err == nil {
+		s.dropLeaderboards()
+	}
+	return stored, err
 }
 
 // Rating is a player's current rating in a pool (Default if unrated).

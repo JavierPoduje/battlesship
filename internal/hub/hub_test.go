@@ -15,7 +15,7 @@ import (
 	"github.com/JavierPoduje/battlesship/internal/store"
 )
 
-var t0 = time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
+var t0 = time.Date(2100, 1, 1, 12, 0, 0, 0, time.UTC) // after the test accounts are old enough to be rated
 
 // player is a test client: a bot plays for it, and it records everything.
 type player struct {
@@ -274,5 +274,21 @@ func TestRestartMidGame(t *testing.T) {
 	r := b2.result()
 	if r == nil || r.Reason == "timeout" || r.Reason == "abandon" {
 		t.Fatalf("the downtime cost someone the game: %+v", r)
+	}
+}
+
+func TestRankedNeedsADayOldAccount(t *testing.T) {
+	clk, st := clock.NewFake(time.Now()), store.NewMemory()
+	h := newHub(t, st, clk)
+	a, _ := st.CreateAccount(context.Background(), "fresh")
+	p := join(h, clk, proto.Identity{ID: a, Label: "fresh"}, "ssh", true)
+	send(h, p, proto.QueueJoin{Mode: "classic", TC: "5+3", Ranked: true})
+	if e, _ := p.last("error").(proto.Error); e.Code != "account_too_new" {
+		t.Fatalf("new account in ranked: %+v", e)
+	}
+	clk.Advance(store.MinAccountAge + time.Minute)
+	send(h, p, proto.QueueJoin{Mode: "classic", TC: "5+3", Ranked: true})
+	if q, _ := p.last("queue.status").(proto.QueueStatus); !q.Ranked {
+		t.Fatalf("a day later, still not queued: %+v", q)
 	}
 }

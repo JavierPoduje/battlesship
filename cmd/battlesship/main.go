@@ -67,6 +67,7 @@ func run() error {
 		Hub:         h,
 		Accounts:    st,
 		PublicURL:   publicURL,
+		Stats:       st,
 	})
 	if err != nil {
 		return err
@@ -78,6 +79,7 @@ func run() error {
 		Logger:    log,
 		Hub:       h,
 		Accounts:  st,
+		Stats:     st,
 		PublicURL: publicURL,
 		// Sign-in with GitHub is on when its OAuth app is configured. The
 		// endpoint overrides exist for the e2e test's fake GitHub.
@@ -113,6 +115,7 @@ type accountStore interface {
 	hub.Store
 	sshserver.Accounts
 	server.Accounts
+	server.Stats
 }
 
 func openStore(ctx context.Context, log *slog.Logger) (accountStore, func(), error) {
