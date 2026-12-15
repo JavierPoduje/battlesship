@@ -31,8 +31,16 @@ type Options struct {
 	Clock   clock.Clock
 	Store   Store
 	Logger  *slog.Logger
-	Pending []Event         // events already in the core but not yet stored
-	OnEnd   func(id string) // called once, on its own goroutine, when the match ends
+	Pending []Event       // events already in the core but not yet stored
+	OnEnd   func(Summary) // called once, on its own goroutine, when the match ends
+}
+
+// Summary is a finished match, for the results ticker.
+type Summary struct {
+	Config Config
+	End    End
+	Shots  [2]int
+	At     time.Time
 }
 
 // Actor runs one match on its own goroutine: commands go through an inbox,
@@ -46,6 +54,7 @@ type Actor struct {
 	timer      clock.Timer
 	viewers    map[Client]int // 0, 1 or Spectator
 	controller [2]Client
+	emoted     [2]time.Time
 	ended      bool
 }
 
@@ -161,7 +170,9 @@ func (a *Actor) commit(evs []Event) {
 			a.timer.Stop()
 		}
 		if a.opt.OnEnd != nil {
-			go a.opt.OnEnd(a.ID()) // never call out while holding the match
+			s := a.core.S
+			sum := Summary{Config: s.Config, End: *s.End, Shots: [2]int{len(s.Shots[0]), len(s.Shots[1])}, At: s.LastAt}
+			go a.opt.OnEnd(sum) // never call out while holding the match
 		}
 	}
 }
@@ -291,6 +302,26 @@ func (a *Actor) Fire(c Client, cells []game.Cell) {
 // Resign resigns c's seat.
 func (a *Actor) Resign(c Client) {
 	a.do(c, proto.Resign{}.Type(), func(now time.Time, p int) ([]Event, error) { return a.core.Resign(now, p) })
+}
+
+// EmoteGap is how often a player may send an emote.
+const EmoteGap = 2 * time.Second
+
+// Emote shows c's player's quick message to everyone in the match. It is
+// not stored: like presence, it is not match state.
+func (a *Actor) Emote(c Client, e string) {
+	a.post(func() {
+		p, err := a.seatOf(c)
+		now := a.now()
+		if err != nil || a.ended || now.Sub(a.emoted[p]) < EmoteGap {
+			return
+		}
+		a.emoted[p] = now
+		m := proto.MatchEvent{Match: a.ID(), Kind: "emote", At: now.UnixMilli(), Player: p, Emote: e}
+		for v := range a.viewers {
+			v.Send(proto.Encode(0, m))
+		}
+	})
 }
 
 // Suspend freezes the clocks and stores that, then stops the actor. Used on

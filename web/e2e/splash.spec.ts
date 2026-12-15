@@ -1,13 +1,18 @@
 import { expect, test } from "@playwright/test";
 
-test("splash shows the brand, the sonar board and the ssh command", async ({ page }) => {
+test("splash shows the brand, the exhibition, the live list and the ssh command", async ({ page }) => {
 	const errors: string[] = [];
 	page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 	page.on("pageerror", (e) => errors.push(e.message));
 
 	await page.goto("/");
 	await expect(page.getByRole("heading", { level: 1 })).toContainText("battlesship");
-	await expect(page.getByRole("region", { name: "ENEMY WATERS" })).toBeVisible();
+	// The hero is the exhibition, Kraken vs Sonar, shaded with Kraken's odds.
+	const show = page.getByRole("region", { name: /EXHIBITION/ });
+	await expect(show).toBeVisible({ timeout: 10_000 });
+	await expect(show.locator("td[style]").first()).toBeAttached({ timeout: 30_000 });
+	await expect(page.getByRole("region", { name: "LIVE GAMES", exact: true })).toContainText("kraken");
+	await expect(page.getByRole("region", { name: "RESULTS", exact: true })).toBeVisible();
 	await expect(page.getByRole("button", { name: /ssh battlesship\.com/ })).toBeVisible();
 
 	// Fonts are self-hosted and must actually load (a CSP or path mistake

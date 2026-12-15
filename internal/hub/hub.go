@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"math"
 	"math/rand/v2"
+	"slices"
 	"sync"
 	"time"
 
@@ -86,7 +87,15 @@ type Options struct {
 	Clock  clock.Clock
 	Store  Store
 	Logger *slog.Logger
+	// Exhibition keeps a Kraken vs. Sonar game running for the home page.
+	Exhibition bool
 }
+
+// ExhibitionPause is the break between exhibition games.
+const ExhibitionPause = 15 * time.Second
+
+// tickerSize is how many recent results a new client is sent.
+const tickerSize = 8
 
 // Hub is safe for concurrent use.
 type Hub struct {
@@ -98,6 +107,12 @@ type Hub struct {
 	queue    []*ticket
 	rooms    map[string]*room
 	rng      *rand.Rand
+
+	exhibition     string    // the exhibition's match id, "" between games
+	nextExhibition time.Time // when the next one starts
+	ticker         []proto.TickerItem
+	lobby          string         // the last games list sent, to send only changes
+	finished       map[string]int // matches finished, by end reason (for /metrics)
 }
 
 // New returns a hub.
@@ -107,7 +122,7 @@ func New(opt Options) *Hub {
 	}
 	return &Hub{
 		opt: opt, sessions: map[*Session]bool{}, actors: map[string]*match.Actor{},
-		byPlayer: map[string]string{}, rooms: map[string]*room{}, rng: secureRand(),
+		byPlayer: map[string]string{}, rooms: map[string]*room{}, rng: secureRand(), finished: map[string]int{},
 	}
 }
 
@@ -127,6 +142,11 @@ func (h *Hub) Connect(id proto.Identity, kind string, conn Conn) *Session {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.sessions[s] = true
+	if kind != "bot" {
+		s.Send(proto.Encode(0, h.presenceLocked()))
+		s.Send(proto.Encode(0, h.lobbyLocked()))
+		s.Send(proto.Encode(0, proto.Ticker{Items: append([]proto.TickerItem{}, h.ticker...)}))
+	}
 	if mid, ok := h.byPlayer[id.ID]; ok {
 		h.attachLocked(s, h.actors[mid], -1)
 	}
@@ -219,7 +239,7 @@ func (h *Hub) handle(s *Session, m proto.Message) {
 			return
 		}
 		h.dequeueLocked(s)
-		h.startLocked([2]*Session{s, h.botLocked(opp)}, mode, tc, false)
+		h.startLocked([2]*Session{s, h.botLocked(opp)}, [2]float64{}, mode, tc, false)
 	case proto.QueueLeave:
 		h.mu.Lock()
 		defer h.mu.Unlock()
@@ -264,7 +284,7 @@ func (h *Hub) handle(s *Session, m proto.Message) {
 			delete(h.rooms, r.host.room)
 			r.host.room = ""
 			h.dequeueLocked(s)
-			h.startLocked([2]*Session{r.host, s}, r.mode, r.tc, false)
+			h.startLocked([2]*Session{r.host, s}, [2]float64{}, r.mode, r.tc, false)
 		}
 	case proto.PlaceSubmit:
 		var l *game.Layout
@@ -297,7 +317,19 @@ func (h *Hub) handle(s *Session, m proto.Message) {
 			a.Resign(s)
 		}
 	case proto.Spectate:
+		if m.Match == "" {
+			h.unwatch(s)
+			return
+		}
 		h.watch(s, m.Match, -1, ref)
+	case proto.Emote:
+		if !slices.Contains(proto.Emotes, m.Emote) {
+			h.fail(s, ref, "invalid", "unknown emote")
+			return
+		}
+		if a := h.actorOf(s, ref); a != nil {
+			a.Emote(s, m.Emote)
+		}
 	case proto.Resume:
 		h.watch(s, m.Match, m.LastSeq, ref)
 	default:
@@ -344,6 +376,16 @@ func (h *Hub) watch(s *Session, id string, lastSeq int64, ref string) {
 	}
 	h.dequeueLocked(s)
 	h.attachLocked(s, a, lastSeq)
+}
+
+// unwatch stops s spectating (a player stays in their match).
+func (h *Hub) unwatch(s *Session) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if s.actor != nil && s.seat < 0 {
+		s.actor.Detach(s)
+		s.actor = nil
+	}
 }
 
 func (h *Hub) attachLocked(s *Session, a *match.Actor, lastSeq int64) {
@@ -401,7 +443,7 @@ func (h *Hub) matchmakeLocked() {
 			if gap <= window(now.Sub(a.since)) && gap <= window(now.Sub(b.since)) {
 				h.dequeueLocked(a.s)
 				h.dequeueLocked(b.s)
-				h.startLocked([2]*Session{a.s, b.s}, a.mode, a.tc, a.ranked)
+				h.startLocked([2]*Session{a.s, b.s}, [2]float64{a.rating, b.rating}, a.mode, a.tc, a.ranked)
 				i--
 				break
 			}
@@ -410,7 +452,7 @@ func (h *Hub) matchmakeLocked() {
 	for _, t := range append([]*ticket(nil), h.queue...) {
 		if !t.ranked && now.Sub(t.since) >= BotFallback {
 			h.dequeueLocked(t.s)
-			h.startLocked([2]*Session{t.s, h.botLocked(botFor(t.rating))}, t.mode, t.tc, false)
+			h.startLocked([2]*Session{t.s, h.botLocked(botFor(t.rating))}, [2]float64{}, t.mode, t.tc, false)
 		}
 	}
 }
@@ -433,25 +475,54 @@ func (h *Hub) botLocked(b bot.Bot) *Session {
 }
 
 // startLocked creates a match between two sessions, in random seat order.
-func (h *Hub) startLocked(players [2]*Session, mode game.Mode, tc clock.TimeControl, rated bool) {
+// A rated game shows the players' ratings.
+func (h *Hub) startLocked(players [2]*Session, ratings [2]float64, mode game.Mode, tc clock.TimeControl, rated bool) string {
 	if h.rng.IntN(2) == 1 {
 		players[0], players[1] = players[1], players[0]
+		ratings[0], ratings[1] = ratings[1], ratings[0]
 	}
 	cfg := match.Config{ID: h.idLocked(), Mode: mode, TC: tc, Rated: rated}
 	for p, s := range players {
 		cfg.Seats[p] = match.Seat{Player: s.ID.ID, Label: s.ID.Label, Client: s.Kind}
+		if rated {
+			cfg.Seats[p].Rating = int(math.Round(ratings[p]))
+		}
 	}
+	return h.beginLocked(cfg, players)
+}
+
+// beginLocked runs a configured match and seats its players.
+func (h *Hub) beginLocked(cfg match.Config, players [2]*Session) string {
 	core := match.New(cfg, h.opt.Clock.Now(), rand.New(rand.NewChaCha8(seed32(h.rng))))
 	h.runLocked(core, []match.Event{core.Log[0].Event})
 	for _, s := range players {
 		h.attachLocked(s, h.actors[cfg.ID], -1)
 	}
+	return cfg.ID
+}
+
+// exhibitionLocked starts the next exhibition game when it is due.
+func (h *Hub) exhibitionLocked() {
+	now := h.opt.Clock.Now()
+	if !h.opt.Exhibition || h.exhibition != "" || now.Before(h.nextExhibition) {
+		return
+	}
+	cfg := match.Config{ID: h.idLocked(), Mode: game.Classic, TC: clock.Rapid, Exhibition: true}
+	players := [2]*Session{h.botLocked(bot.Kraken{}), h.botLocked(bot.Sonar{})}
+	for p, s := range players {
+		cfg.Seats[p] = match.Seat{Player: s.ID.ID, Label: s.ID.Label, Client: s.Kind}
+	}
+	h.exhibition = h.beginLocked(cfg, players)
 }
 
 func (h *Hub) runLocked(core *match.Core, pending []match.Event) {
 	cfg := core.S.Config
+	var st match.Store = h.opt.Store
+	if cfg.Exhibition {
+		st = nopStore{} // a game every few minutes, forever: not worth keeping
+	}
 	a := match.Start(core, match.Options{
-		Clock: h.opt.Clock, Store: h.opt.Store, Logger: h.opt.Logger, Pending: pending, OnEnd: h.ended,
+		Clock: h.opt.Clock, Store: st, Logger: h.opt.Logger, Pending: pending, OnEnd: h.ended,
 	})
 	h.actors[cfg.ID] = a
 	for _, seat := range cfg.Seats {
@@ -468,10 +539,26 @@ func seed32(r *rand.Rand) (s [32]byte) {
 	return s
 }
 
-// ended forgets a finished match. Its players are free again.
-func (h *Hub) ended(id string) {
+// ended forgets a finished match. Its players are free again, and the
+// result goes in the ticker.
+func (h *Hub) ended(sum match.Summary) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	id := sum.Config.ID
+	if id != h.exhibition {
+		h.finished[sum.End.Reason]++
+	}
+	if id == h.exhibition {
+		h.exhibition, h.nextExhibition = "", h.opt.Clock.Now().Add(ExhibitionPause)
+	} else if item, ok := tickerItem(sum); ok {
+		h.ticker = append(h.ticker, item)[max(0, len(h.ticker)+1-tickerSize):]
+		env := proto.Encode(0, proto.Ticker{Items: []proto.TickerItem{item}})
+		for s := range h.sessions {
+			if s.Kind != "bot" {
+				s.Send(env)
+			}
+		}
+	}
 	a := h.actors[id]
 	delete(h.actors, id)
 	for player, mid := range h.byPlayer {
@@ -542,6 +629,7 @@ func parseGame(mode, tc string) (game.Mode, clock.TimeControl, error) {
 func (h *Hub) Tick() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	h.exhibitionLocked()
 	h.matchmakeLocked()
 	for _, t := range h.queue {
 		h.statusLocked(t)
@@ -557,6 +645,9 @@ func (h *Hub) Presence() proto.Presence {
 
 func (h *Hub) presenceLocked() proto.Presence {
 	p := proto.Presence{AtSea: len(h.actors), Queue: len(h.queue)}
+	if h.exhibition != "" {
+		p.AtSea-- // the exhibition is a show, not a battle
+	}
 	for s := range h.sessions {
 		switch s.Kind {
 		case "ssh":
@@ -582,14 +673,7 @@ func (h *Hub) Run(ctx context.Context) {
 		}
 		h.Tick()
 		if n%2 == 0 {
-			h.mu.Lock()
-			env := proto.Encode(0, h.presenceLocked())
-			for s := range h.sessions {
-				if s.Kind != "bot" {
-					s.Send(env)
-				}
-			}
-			h.mu.Unlock()
+			h.broadcast()
 		}
 	}
 }

@@ -38,7 +38,17 @@ type matchView struct {
 
 	verified [2]int // 0 unknown, 1 verified, -1 failed
 	ended    time.Time
+
+	heat  []int // spectators of Kraken: its odds per cell, 0–99
+	emote struct {
+		player int
+		text   string
+		at     time.Time
+	}
 }
+
+// emoteFor is how long an emote stays on the message line.
+const emoteFor = 4 * time.Second
 
 func newMatchView(s proto.MatchSnapshot, now time.Time) *matchView {
 	m := &matchView{aim: game.At(4, 4), cursor: game.At(0, 0)}
@@ -47,7 +57,7 @@ func newMatchView(s proto.MatchSnapshot, now time.Time) *matchView {
 }
 
 func (m *matchView) reset(s proto.MatchSnapshot, now time.Time) {
-	m.s, m.clockAt = s, now
+	m.s, m.clockAt, m.heat = s, now, s.Heat
 	m.shots = [2]map[game.Cell]string{{}, {}}
 	m.sunk = [2][]game.Ship{}
 	for p := range 2 {
@@ -132,6 +142,9 @@ func (m *matchView) apply(e proto.MatchEvent, now time.Time) {
 		setClock()
 		m.targets = nil
 		m.msg = m.shotLine(e)
+		m.heat = e.Heat
+	case "emote":
+		m.emote.player, m.emote.text, m.emote.at = e.Player, e.Emote, now
 	case "suspended":
 		setClock()
 		m.msg = design.Copy.ConnRestarting()
@@ -154,6 +167,7 @@ func (m *matchView) apply(e proto.MatchEvent, now time.Time) {
 			}
 		}
 	case "finished":
+		m.heat = nil
 		m.s.Phase, m.s.Result = "finished", e.Result
 		setClock()
 		m.ended = now
@@ -270,6 +284,9 @@ func (m *matchView) shotLine(e proto.MatchEvent) string {
 // key handles a key in the match screen and returns what to send, if
 // anything.
 func (m *matchView) key(k string) (send proto.Message, leave bool) {
+	if n := int(k[0] - '1'); len(k) == 1 && n >= 0 && n < len(proto.Emotes) && m.me() >= 0 && !m.confirmResign {
+		return proto.Emote{Emote: proto.Emotes[n]}, false
+	}
 	if m.s.Phase == "finished" {
 		return nil, k == "esc" || k == "enter" || k == "n"
 	}
@@ -589,8 +606,37 @@ func (m *matchView) boardCells(t Theme, p int) cellFn {
 		case 5:
 			return g.Splash3, design.Sonar
 		}
+		if p == m.heatBoard() {
+			return g.Water, heatColor(m.heat[c])
+		}
 		return g.Water, design.Swell
 	}
+}
+
+// heatBoard is the board Kraken attacks when the server shades it, else -1.
+func (m *matchView) heatBoard() int {
+	if len(m.heat) != game.Cells {
+		return -1
+	}
+	for k, s := range m.s.Seats {
+		if s.Client == "bot" && s.Label == "kraken" {
+			return 1 - k
+		}
+	}
+	return -1
+}
+
+// heatColor shades water by Kraken's odds: the likelier, the brighter.
+func heatColor(h int) design.Color {
+	switch {
+	case h >= 70:
+		return design.Sonar
+	case h >= 40:
+		return design.Spray
+	case h >= 15:
+		return design.Mist
+	}
+	return design.Swell
 }
 
 // boardPanel draws board p with its title; cursor is -1 for none.
@@ -651,6 +697,8 @@ func (m *matchView) withLines(t Theme, w int, canvas block, now time.Time) block
 		line = design.Copy.MatchResignConfirm()
 	case m.s.Phase == "battle" && m.myTurn() && m.s.Volley > 1:
 		line = design.Copy.MatchSalvoTargets(strconv.Itoa(len(m.targets)), strconv.Itoa(m.s.Volley))
+	case m.emote.text != "" && now.Sub(m.emote.at) < emoteFor:
+		line = design.Copy.EmoteSaid(m.s.Seats[m.emote.player].Label, m.emote.text)
 	case line == "":
 		line = m.turnLine()
 	}
@@ -893,7 +941,7 @@ func (m *matchView) hints(t Theme) string {
 			hint{"?", design.Copy.KeysHelp()})
 	case m.s.Phase == "battle":
 		return t.hints(hint{"←↑→↓", design.Copy.KeysAim()}, hint{"⏎", design.Copy.KeysFire()},
-			hint{"r", design.Copy.KeysResign()}, hint{"?", design.Copy.KeysHelp()})
+			hint{"r", design.Copy.KeysResign()}, hint{"1-5", design.Copy.KeysEmote()}, hint{"?", design.Copy.KeysHelp()})
 	}
 	return t.hints(hint{"?", design.Copy.KeysHelp()}, hint{"q", design.Copy.KeysQuit()})
 }

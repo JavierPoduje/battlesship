@@ -2,9 +2,11 @@ package server
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -33,5 +35,43 @@ func TestStatsEndpoints(t *testing.T) {
 		if s := c.call("GET", path, nil, nil); s != http.StatusNotFound {
 			t.Fatalf("%s: %d", path, s)
 		}
+	}
+}
+
+func TestLinkPreviews(t *testing.T) {
+	st := store.NewMemory()
+	if _, err := st.CreateAccount(context.Background(), "kestrel"); err != nil {
+		t.Fatal(err)
+	}
+	static := fstest.MapFS{"index.html": {Data: []byte(`<head><meta property="og:title" content="battlesship" /></head>`)}}
+	srv := httptest.NewServer(New(Config{Static: static, Logger: slog.New(slog.DiscardHandler), Stats: st, PublicURL: "https://example.test"}).Handler())
+	defer srv.Close()
+	get := func(path string) (int, string, string) {
+		res, err := srv.Client().Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = res.Body.Close() }()
+		b, _ := io.ReadAll(res.Body)
+		return res.StatusCode, res.Header.Get("Content-Type"), string(b)
+	}
+	if s, ct, _ := get("/og/p/kestrel.png"); s != 200 || ct != "image/png" {
+		t.Fatalf("profile card: %d %s", s, ct)
+	}
+	for _, path := range []string{"/og/p/nobody.png", "/og/g/nope.png", "/og/p/kestrel"} {
+		if s, _, _ := get(path); s != http.StatusNotFound {
+			t.Fatalf("%s: %d", path, s)
+		}
+	}
+	_, _, body := get("/u/kestrel")
+	if !strings.Contains(body, `og:image" content="https://example.test/og/p/kestrel.png"`) || !strings.Contains(body, "summary_large_image") {
+		t.Fatalf("profile page meta: %s", body)
+	}
+	_, _, body = get("/u/%3Cb%3E")
+	if strings.Contains(body, "<b>") {
+		t.Fatalf("unescaped handle: %s", body)
+	}
+	if _, _, body = get("/play"); strings.Contains(body, "og:image") {
+		t.Fatalf("meta on a page without a preview: %s", body)
 	}
 }

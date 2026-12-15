@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/JavierPoduje/battlesship/internal/bot"
 	"github.com/JavierPoduje/battlesship/internal/game"
 	"github.com/JavierPoduje/battlesship/internal/proto"
 )
@@ -51,6 +52,9 @@ func views(s *State, e Event) [3][]proto.MatchEvent {
 		}
 		turnInfo(s, &m, e.At)
 		all(m)
+		if h := heat(s); h != nil {
+			out[Spectator][len(out[Spectator])-1].Heat = h
+		}
 	case Suspended, Resumed:
 		m := base
 		m.Kind = string(e.Kind)
@@ -64,6 +68,38 @@ func views(s *State, e Event) [3][]proto.MatchEvent {
 		all(m)
 	}
 	return out
+}
+
+var krakenID = "bot:" + bot.Kraken{}.Name()
+
+// heat is Kraken's density over the board it attacks, scaled 0–99 over the
+// cells not yet fired at, or nil if Kraken is not playing. It comes from
+// the public board only, like Kraken's own shots.
+func heat(s *State) []int {
+	if s.Phase != Battle || s.Game == nil {
+		return nil
+	}
+	for k, seat := range s.Config.Seats {
+		if seat.Player != krakenID {
+			continue
+		}
+		v := s.Game.Board(1 - k).View()
+		d := bot.Density(&v)
+		top := 0.0
+		for c, x := range d {
+			if v.Marks[c] == game.Unknown {
+				top = max(top, x)
+			}
+		}
+		out := make([]int, game.Cells)
+		for c, x := range d {
+			if v.Marks[c] == game.Unknown && top > 0 {
+				out[c] = int(99 * x / top)
+			}
+		}
+		return out
+	}
+	return nil
 }
 
 func turnInfo(s *State, m *proto.MatchEvent, at time.Time) {
@@ -146,6 +182,10 @@ func Snapshot(s *State, v int, now time.Time) proto.MatchSnapshot {
 			}
 		}
 		snap.Boards[p] = b
+	}
+	snap.Exhibition = s.Config.Exhibition
+	if v == Spectator {
+		snap.Heat = heat(s)
 	}
 	switch s.Phase {
 	case Placement:

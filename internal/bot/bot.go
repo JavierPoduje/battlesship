@@ -147,14 +147,16 @@ func (Kraken) Name() string { return "kraken" }
 
 // Fire implements Bot.
 func (Kraken) Fire(v *game.View, n int, r *rand.Rand) []game.Cell {
-	d := density(v)
+	d := Density(v)
 	return pick(v, &d, n, r)
 }
 
 // hitWeight is how much more a placement through one more open hit counts.
 const hitWeight = 25
 
-func density(v *game.View) [game.Cells]float64 {
+// Density is Kraken's map of where ships are likely to be, from what the
+// shooter can see. Spectators of Kraken's games are shown it.
+func Density(v *game.View) [game.Cells]float64 {
 	s := see(v)
 	var d [game.Cells]float64
 	for _, k := range s.left {
@@ -191,7 +193,7 @@ const placementTries = 64
 
 // emptyDensity is how likely each cell is to hold a ship on an empty board:
 // high in the middle, low on the edges.
-var emptyDensity = density(&game.View{})
+var emptyDensity = Density(&game.View{})
 
 // Place picks, among a handful of random layouts, the one sitting on the
 // least likely cells, so density shooters (Kraken itself, and people who

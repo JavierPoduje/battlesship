@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -62,7 +63,11 @@ const (
 	scrTop
 	scrProfile
 	scrReplay
+	scrWatch
 )
+
+// tickerKeep is how many results the client remembers.
+const tickerKeep = 8
 
 // App is the whole terminal client.
 type App struct {
@@ -84,6 +89,8 @@ type App struct {
 	room    proto.RoomStatus
 	openURL string
 	rec     records
+	lobby   []proto.LiveGame
+	ticker  []proto.TickerItem // newest first
 	match   *matchView
 	frame   int
 
@@ -180,6 +187,12 @@ func (a *App) server(env proto.Envelope) {
 		a.me = m.You
 	case proto.Presence:
 		a.presence = m
+	case proto.Lobby:
+		a.lobby = m.Games
+	case proto.Ticker:
+		items := slices.Clone(m.Items)
+		slices.Reverse(items)
+		a.ticker = append(items, a.ticker...)[:min(len(items)+len(a.ticker), tickerKeep)]
 	case proto.QueueStatus:
 		a.queue = m
 		if m.Searching {
@@ -248,7 +261,7 @@ func (a *App) key(k string) tea.Cmd {
 		if k == "esc" || k == "enter" {
 			a.screen, a.openURL = scrMenu, ""
 		}
-	case scrMenu, scrBots, scrRooms:
+	case scrMenu, scrBots, scrRooms, scrWatch:
 		return a.menuKey(k)
 	case scrTop, scrProfile, scrReplay:
 		return a.recordKey(k)
@@ -287,6 +300,9 @@ func (a *App) key(k string) tea.Cmd {
 			a.opts.Send(send)
 		}
 		if leave {
+			if a.match.me() < 0 {
+				a.opts.Send(proto.Spectate{}) // stop watching
+			}
 			if k == "n" && a.match.me() >= 0 {
 				a.opts.Send(proto.QueueJoin{Mode: a.match.s.Mode, TC: a.match.s.TC, Ranked: a.match.s.Rated})
 			}
@@ -333,6 +349,25 @@ func (a *App) items() []item {
 			}})
 		}
 		return out
+	case scrWatch:
+		var out []item
+		for _, g := range a.lobby {
+			label := fit(g.Seats[0].Label+" vs "+g.Seats[1].Label, 36) + " " + g.Mode
+			switch {
+			case g.Exhibition:
+				label += " · " + design.Copy.LiveExhibition()
+			case g.Rated:
+				label += " · " + design.Copy.MatchRated()
+			}
+			if g.Viewers > 0 {
+				label += " · " + design.Copy.LiveViewers(strconv.Itoa(g.Viewers))
+			}
+			out = append(out, item{label, func(a *App) tea.Cmd { a.opts.Send(proto.Spectate{Match: g.Match}); return nil }})
+		}
+		if len(out) == 0 {
+			out = append(out, item{design.Copy.LiveNone(), func(a *App) tea.Cmd { return nil }})
+		}
+		return out
 	case scrRooms:
 		return []item{
 			{design.Copy.MenuRoomCreate(), func(a *App) tea.Cmd { a.opts.Send(proto.RoomCreate{Mode: a.mode, TC: a.tc}); return nil }},
@@ -347,6 +382,7 @@ func (a *App) items() []item {
 		}},
 		{design.Copy.MenuVsBot(), func(a *App) tea.Cmd { a.screen, a.sel = scrBots, 2; return nil }},
 		{design.Copy.MenuRoom(), func(a *App) tea.Cmd { a.screen, a.sel = scrRooms, 0; return nil }},
+		{design.Copy.MenuWatch(), func(a *App) tea.Cmd { a.screen, a.sel = scrWatch, 0; return nil }},
 	}
 	if a.opts.Top != nil {
 		items = append(items, item{design.Copy.MenuLeaderboard(), func(a *App) tea.Cmd { return a.openTop() }})
@@ -545,6 +581,11 @@ func (a *App) menuView(w int) block {
 		title = design.Copy.MenuChooseBot()
 	case scrRooms:
 		title = design.Copy.MenuRoom()
+	case scrWatch:
+		title = design.Copy.LiveTitle()
+	}
+	if a.screen == scrWatch { // long names: the whole width
+		return indent(2, t.panel(title, lines, w-4))
 	}
 	leftW := 27
 	play := t.panel(title, lines, leftW)
@@ -561,6 +602,14 @@ func (a *App) menuView(w int) block {
 		"",
 		" " + t.Fg(design.Mist).Render(design.Copy.MenuBrowserTwin()),
 	}, w-4-leftW-1)
+	if len(a.ticker) > 0 {
+		var lines []string
+		for _, x := range a.ticker[:min(len(a.ticker), 3)] {
+			l := design.Copy.TickerShort(x.Winner, x.Loser, strconv.Itoa(x.Shots))
+			lines = append(lines, " "+t.Fg(design.Foam).Render(fit(l, w-4-leftW-5)))
+		}
+		sea = below(sea, t.panel(design.Copy.TickerTitle(), lines, w-4-leftW-1))
+	}
 	you := " " + t.Fg(design.Foam).Bold(true).Render(a.me.Label)
 	switch {
 	case a.me.Guest && a.opts.Claim != nil:

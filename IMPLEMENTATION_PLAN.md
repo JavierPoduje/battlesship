@@ -356,6 +356,7 @@ Each phase ends green in CI and leaves `main` deployable. Every phase updates th
 - OG images: `/og/g/<id>.png`, `/og/p/<handle>.png`, rendered in Go with the palette and font and cached. The SPA HTML is served with per-route `<meta>` injected by Go for crawlers.
 - Quick emotes on both clients.
 - **Exit:** pasting a replay link into Slack shows the board image; the counters match `/metrics`.
+- *As built (v0.0.8):* `lobby.games` (sent on change, at most every 2 s), `ticker` (the last 8 results on connect, then each one; aborts and the exhibition are left out), client `emote` (fixed list `gg glhf nice oops wow`, one per 2 s per seat, relayed and never stored), `spectate ""` stops watching. The exhibition is never stored and not counted at sea; it restarts 15 s after it ends (`EXHIBITION=off` disables it). Kraken's heat goes to spectators only, through `match/view.go`, as `heat` on snapshots and volleys. `/metrics` listens on `METRICS_ADDR` (`:9091`), private, and is scraped by Fly's managed Prometheus (`[metrics]` in fly.toml); the hub gauges are read on scrape, so they are the same numbers players see. OG images use Go Mono (`shortcut:` in `internal/og`) because the site font ships only as woff2; they are cached in memory (games forever, profiles 10 min). The `/g/` and `/u/` pages get their `og:image` and `twitter:card` from Go. *Not checked:* an actual Slack unfurl, which needs the deploy.
 
 ### Phase 8 · Hardening
 
