@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"sync"
+	"time"
 
 	"github.com/JavierPoduje/battlesship/internal/game"
 	"github.com/JavierPoduje/battlesship/internal/match"
@@ -30,6 +31,8 @@ type Memory struct {
 
 // FinishedGame is what Memory remembers about a finished rated game.
 type FinishedGame struct {
+	ID      string
+	At      time.Time
 	Players [2]string
 	Pool    game.Mode
 	Winner  int
@@ -75,12 +78,14 @@ func (m *Memory) Append(_ context.Context, st *match.State, evs []match.Event) e
 }
 
 // Finish implements match.Store.
-func (m *Memory) Finish(_ context.Context, st *match.State, e match.Event) ([2]int, error) {
+func (m *Memory) Finish(_ context.Context, st *match.State, e match.Event) (match.End, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	c := st.Config
 	var deltas [2]int
-	if rated(st, e) {
+	end := *e.End
+	end.Rated = rated(st, e) && m.eligibleLocked(c, e.At)
+	if end.Rated {
 		var before [2]rating.Rating
 		for p := range 2 {
 			before[p] = m.ratingLocked(c.Seats[p].Player, c.Mode)
@@ -91,15 +96,14 @@ func (m *Memory) Finish(_ context.Context, st *match.State, e match.Event) ([2]i
 			deltas[p] = Delta(before[p], after[p])
 		}
 		m.Finished = append(m.Finished, FinishedGame{
-			Players: [2]string{c.Seats[0].Player, c.Seats[1].Player}, Pool: c.Mode,
+			ID: c.ID, At: e.At, Players: [2]string{c.Seats[0].Player, c.Seats[1].Player}, Pool: c.Mode,
 			Winner: e.End.Winner, Before: before, After: after, Deltas: deltas,
 		})
 	}
-	end := *e.End
 	end.Deltas = deltas
 	e.End = &end
 	if err := m.appendLocked(c.ID, e); err != nil {
-		return [2]int{}, err
+		return match.End{}, err
 	}
 	for i, id := range m.live {
 		if id == c.ID {
@@ -107,7 +111,7 @@ func (m *Memory) Finish(_ context.Context, st *match.State, e match.Event) ([2]i
 			break
 		}
 	}
-	return deltas, nil
+	return end, nil
 }
 
 func key(player string, pool game.Mode) string { return player + "|" + pool.String() }

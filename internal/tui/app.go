@@ -20,12 +20,16 @@ type Options struct {
 	ASCII       bool
 	Seed        uint64
 	Identity    proto.Identity
-	Fingerprint string                                      // SSH key fingerprint, "" without a key
-	Send        func(proto.Message)                         // to the server
-	Claim       func(handle string) (proto.Identity, error) // nil when claiming is impossible
-	OpenWeb     func() (url string, err error)              // nil for guests: makes a sign-in link
-	Join        string                                      // room code to join on start
-	Watch       string                                      // match to watch on start
+	Fingerprint string                                       // SSH key fingerprint, "" without a key
+	Send        func(proto.Message)                          // to the server
+	Claim       func(handle string) (proto.Identity, error)  // nil when claiming is impossible
+	OpenWeb     func() (url string, err error)               // nil for guests: makes a sign-in link
+	Top         func(pool string) (proto.Leaderboard, error) // the public record; nil: no such screens
+	Profile     func(handle string) (proto.Profile, error)
+	Replay      func(id string) (proto.Replay, error)
+	ReplayID    string // replay to open on start
+	Join        string // room code to join on start
+	Watch       string // match to watch on start
 	Now         func() time.Time
 }
 
@@ -55,6 +59,9 @@ const (
 	scrMatch
 	scrHelp
 	scrOpen
+	scrTop
+	scrProfile
+	scrReplay
 )
 
 // App is the whole terminal client.
@@ -76,6 +83,7 @@ type App struct {
 	queueAt time.Time
 	room    proto.RoomStatus
 	openURL string
+	rec     records
 	match   *matchView
 	frame   int
 
@@ -95,7 +103,7 @@ func New(opts Options) *App {
 	}
 	a := &App{
 		opts: opts, theme: NewTheme(colorprofile.TrueColor, opts.ASCII), me: opts.Identity,
-		mode: "classic", tc: "2+1",
+		mode: "classic", tc: "2+1", rec: records{pool: "classic"},
 	}
 	a.me.Label = clean(a.me.Label)
 	if !a.me.Guest {
@@ -111,6 +119,8 @@ func (a *App) Init() tea.Cmd {
 		a.opts.Send(proto.RoomJoin{Code: a.opts.Join})
 	case a.opts.Watch != "":
 		a.opts.Send(proto.Spectate{Match: a.opts.Watch})
+	case a.opts.ReplayID != "":
+		return tea.Batch(secondTick(), a.openReplay(a.opts.ReplayID, scrMenu))
 	}
 	return secondTick()
 }
@@ -133,6 +143,8 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, secondTick()
 	case ServerMsg:
 		a.server(proto.Envelope(msg))
+	case topMsg, profileMsg, replayMsg:
+		a.recordMsg(msg)
 	case openedMsg:
 		if msg.err != nil {
 			a.flash = "could not make a link, try again"
@@ -238,6 +250,8 @@ func (a *App) key(k string) tea.Cmd {
 		}
 	case scrMenu, scrBots, scrRooms:
 		return a.menuKey(k)
+	case scrTop, scrProfile, scrReplay:
+		return a.recordKey(k)
 	case scrClaim:
 		return a.textKey(k, 16, func(s string) tea.Cmd {
 			h := auth.NormalizeCallsign(s)
@@ -325,7 +339,7 @@ func (a *App) items() []item {
 			{design.Copy.MenuRoomJoin(), func(a *App) tea.Cmd { a.screen, a.input = scrJoin, ""; return nil }},
 		}
 	}
-	return []item{
+	items := []item{
 		{design.Copy.MenuQuickPlay(), func(a *App) tea.Cmd { a.opts.Send(proto.QueueJoin{Mode: a.mode, TC: a.tc}); return nil }},
 		{design.Copy.MenuRanked(), func(a *App) tea.Cmd {
 			a.opts.Send(proto.QueueJoin{Mode: a.mode, TC: a.tc, Ranked: true})
@@ -333,8 +347,14 @@ func (a *App) items() []item {
 		}},
 		{design.Copy.MenuVsBot(), func(a *App) tea.Cmd { a.screen, a.sel = scrBots, 2; return nil }},
 		{design.Copy.MenuRoom(), func(a *App) tea.Cmd { a.screen, a.sel = scrRooms, 0; return nil }},
-		{design.Copy.MenuHelp(), func(a *App) tea.Cmd { a.back, a.screen = scrMenu, scrHelp; return nil }},
 	}
+	if a.opts.Top != nil {
+		items = append(items, item{design.Copy.MenuLeaderboard(), func(a *App) tea.Cmd { return a.openTop() }})
+	}
+	if a.opts.Profile != nil && !a.me.Guest {
+		items = append(items, item{design.Copy.MenuProfile(), func(a *App) tea.Cmd { return a.openProfile(a.me.Label, scrMenu) }})
+	}
+	return append(items, item{design.Copy.MenuHelp(), func(a *App) tea.Cmd { a.back, a.screen = scrMenu, scrHelp; return nil }})
 }
 
 func (a *App) menuKey(k string) tea.Cmd {
@@ -444,6 +464,15 @@ func (a *App) render() string {
 		body, footer = a.roomView(W), t.hints(hint{"esc", design.Copy.KeysCloseRoom()}, hint{"?", design.Copy.KeysHelp()})
 	case scrOpen:
 		body, footer = a.openView(W), t.hints(hint{"esc", design.Copy.KeysBack()})
+	case scrTop:
+		body, footer = a.topView(W), t.hints(hint{"↑↓", design.Copy.KeysSelect()}, hint{"⏎", design.Copy.KeysOpen()},
+			hint{"tab", design.Copy.KeysPool()}, hint{"esc", design.Copy.KeysBack()})
+	case scrProfile:
+		body, footer = a.profileView(W), t.hints(hint{"↑↓", design.Copy.KeysSelect()}, hint{"⏎", design.Copy.KeysReplay()},
+			hint{"tab", design.Copy.KeysPool()}, hint{"esc", design.Copy.KeysBack()})
+	case scrReplay:
+		body, footer = a.replayView(W), t.hints(hint{"←→", design.Copy.KeysStep()}, hint{"esc", design.Copy.KeysBack()})
+		bodyY = 1
 	default:
 		body = a.menuView(W)
 		hs := []hint{{"↑↓", design.Copy.KeysSelect()}, {"⏎", design.Copy.KeysOpen()}, {"tab", design.Copy.KeysMode()}, {"t", design.Copy.KeysClock()}}

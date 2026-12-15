@@ -6,10 +6,11 @@ same match, same ratings, either side on either client.</p>
 
 ---
 
-> **Status: Phase 5 of 9, playable in the terminal and the browser.** Play a
-> bot or a friend from either side. Your SSH key is your login; it signs
-> browsers in too (`ssh battlesship.com login CODE`, or `w` in the menu for a
-> QR code). Leaderboards and profiles come in Phase 6. The full plan is in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+> **Status: Phase 6 of 9, playable in the terminal and the browser.** Play a
+> bot or a friend from either side, ranked or not. Your SSH key is your login;
+> it signs browsers in too (`ssh battlesship.com login CODE`, or `w` in the
+> menu for a QR code). Leaderboards, profiles with shot and placement
+> heatmaps, and replays of every finished game work on both clients. The full plan is in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 The test that proves the idea is
 [`web/e2e/play.spec.ts` › cross-client](web/e2e/play.spec.ts): a browser opens a
@@ -22,6 +23,9 @@ ssh battlesship.com              # play: quick match, ranked, a bot, a private r
 ssh battlesship.com join XK4P    # join a friend's room
 ssh battlesship.com ascii        # plain ASCII glyphs
 ssh battlesship.com login K7Q-2MX  # sign in the browser showing that code
+ssh battlesship.com top --json | jq  # the leaderboard (classic or salvo)
+ssh battlesship.com stats kestrel    # a captain's record
+ssh battlesship.com replay ID        # step through a finished game
 ```
 
 <p align="center"><img src="docs/img/web-splash.png" alt="The battlesship web client: a sonar ping rippling across an empty 10×10 sea" width="720"></p>

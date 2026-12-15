@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Board, type Look } from "../components/Board";
 import { Panel } from "../components/Panel";
@@ -227,7 +228,13 @@ export function Match({ m, onLeave }: { m: MatchView; onLeave: () => void }) {
 					</>
 				)}
 			</p>
-			{m.s.phase === "finished" && <p className={styles.muted}>{copy.endReplay({ id: m.s.match })}</p>}
+			{m.s.phase === "finished" && (
+				<p className={styles.muted}>
+					<Link to="/g/$id" params={{ id: m.s.match }}>
+						{copy.endReplay({ id: m.s.match })}
+					</Link>
+				</p>
+			)}
 		</div>
 	);
 }
@@ -393,7 +400,7 @@ function ResultPanel({
 							<span>{seat.label}</span>{" "}
 							{r.rated && seat.rating ? (
 								<>
-									<span>{seat.rating + d}</span>{" "}
+									<CountUp from={seat.rating} to={seat.rating + d} />{" "}
 									<span className={d < 0 ? styles.down : styles.up}>
 										{d < 0 ? "▼" : "▲"}
 										{Math.abs(d)}
@@ -458,4 +465,25 @@ function useVerify(m: MatchView): [Verify, Verify] {
 		};
 	}, [r, commits]);
 	return v;
+}
+
+/** The new rating counts up (or down) from the old one, in brass. */
+function CountUp({ from, to }: { from: number; to: number }) {
+	const [shown, setShown] = useState(from);
+	useEffect(() => {
+		if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			setShown(to);
+			return;
+		}
+		const start = performance.now();
+		let raf = 0;
+		const tick = (now: number) => {
+			const t = Math.min(1, (now - start) / 900);
+			setShown(Math.round(from + (to - from) * (1 - (1 - t) ** 3)));
+			if (t < 1) raf = requestAnimationFrame(tick);
+		};
+		raf = requestAnimationFrame(tick);
+		return () => cancelAnimationFrame(raf);
+	}, [from, to]);
+	return <span className={styles.brass}>{shown}</span>;
 }

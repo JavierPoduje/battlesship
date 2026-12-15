@@ -38,6 +38,8 @@ const (
 type Store interface {
 	match.Store
 	Rating(ctx context.Context, player string, pool game.Mode) (rating.Rating, error)
+	// CanRank reports whether an account is old enough for rated games.
+	CanRank(ctx context.Context, player string, now time.Time) (bool, error)
 	Live(ctx context.Context) ([]string, error)
 	Events(ctx context.Context, id string) ([]match.Event, error)
 }
@@ -176,6 +178,12 @@ func (h *Hub) handle(s *Session, m proto.Message) {
 		if m.Ranked && s.ID.Guest {
 			h.fail(s, ref, "account_required", "ranked games need a callsign")
 			return
+		}
+		if m.Ranked {
+			if ok, err := h.opt.Store.CanRank(context.Background(), s.ID.ID, h.opt.Clock.Now()); err != nil || !ok {
+				h.fail(s, ref, "account_too_new", "ranked opens a day after you claim your callsign: play quick games until then")
+				return
+			}
 		}
 		r, err := h.opt.Store.Rating(context.Background(), s.ID.ID, mode)
 		if err != nil {
@@ -517,13 +525,8 @@ func normalizeCode(c string) string {
 var ErrGame = errors.New("unknown mode or time control")
 
 func parseGame(mode, tc string) (game.Mode, clock.TimeControl, error) {
-	var m game.Mode
-	switch mode {
-	case "classic":
-		m = game.Classic
-	case "salvo":
-		m = game.Salvo
-	default:
+	m, ok := game.ParseMode(mode)
+	if !ok {
 		return 0, clock.TimeControl{}, ErrGame
 	}
 	for _, t := range []clock.TimeControl{clock.Blitz, clock.Rapid} {

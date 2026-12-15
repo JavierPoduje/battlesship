@@ -266,17 +266,18 @@ func hits(shots []game.Shot) int {
 	return n
 }
 
-// SetDeltas records the rating changes the store computed for the finished
-// match, in the state and in the last log entry's views.
-func (c *Core) SetDeltas(d [2]int) {
+// SetEnd records what the store decided for the finished match (rated or
+// not, and the rating changes), in the state and in the last log entry's
+// views.
+func (c *Core) SetEnd(stored End) {
 	if c.S.End == nil {
 		return
 	}
-	c.S.End.Deltas = d
+	c.S.End.Rated, c.S.End.Deltas = stored.Rated, stored.Deltas
 	last := &c.Log[len(c.Log)-1]
 	if last.Event.Kind == Finished {
 		end := *last.Event.End
-		end.Deltas = d
+		end.Rated, end.Deltas = stored.Rated, stored.Deltas
 		last.Event.End = &end
 		last.Views = views(c.S, last.Event)
 	}

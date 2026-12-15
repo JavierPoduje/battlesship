@@ -168,6 +168,7 @@ func (s *Postgres) Rename(ctx context.Context, id, handle string) error {
 	if isUnique(err) {
 		return auth.ErrCallsignTaken
 	}
+	s.dropLeaderboards()
 	return err
 }
 
@@ -366,6 +367,7 @@ func outcome(winner pgtype.Int2, seat int, reason string) string {
 // DeleteAccount removes an account and everything that names it. Its games
 // stay, played by a "deleted captain".
 func (s *Postgres) DeleteAccount(ctx context.Context, id string) error {
+	defer s.dropLeaderboards()
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		live, err := q.LiveMatchesOf(ctx, uid(id))

@@ -509,9 +509,19 @@ func (copyTable) KeysPlace() string {
 	return "place"
 }
 
+// KeysPool is "keys.pool".
+func (copyTable) KeysPool() string {
+	return "pool"
+}
+
 // KeysQuit is "keys.quit".
 func (copyTable) KeysQuit() string {
 	return "quit"
+}
+
+// KeysReplay is "keys.replay".
+func (copyTable) KeysReplay() string {
+	return "replay"
 }
 
 // KeysResign is "keys.resign".
@@ -527,6 +537,11 @@ func (copyTable) KeysRotate() string {
 // KeysSelect is "keys.select".
 func (copyTable) KeysSelect() string {
 	return "select"
+}
+
+// KeysStep is "keys.step".
+func (copyTable) KeysStep() string {
+	return "step"
 }
 
 // KeysTarget is "keys.target".
@@ -739,6 +754,41 @@ func (copyTable) PresenceTerminalShare(percent string) string {
 	return percent + "% in a terminal"
 }
 
+// ProfileFirstShots is "profile.firstShots".
+func (copyTable) ProfileFirstShots() string {
+	return "FIRST SHOTS"
+}
+
+// ProfileGames is "profile.games".
+func (copyTable) ProfileGames(games string, accuracy string, shots string) string {
+	return games + " games · " + accuracy + "% hits · " + shots + " shots to win"
+}
+
+// ProfileNoGames is "profile.noGames".
+func (copyTable) ProfileNoGames() string {
+	return "No finished games yet."
+}
+
+// ProfileNotFound is "profile.notFound".
+func (copyTable) ProfileNotFound(name string) string {
+	return "No captain called " + name + "."
+}
+
+// ProfilePlacement is "profile.placement".
+func (copyTable) ProfilePlacement() string {
+	return "FLEET PLACEMENT"
+}
+
+// ProfileRecent is "profile.recent".
+func (copyTable) ProfileRecent() string {
+	return "RECENT GAMES"
+}
+
+// ProfileUnrated is "profile.unrated".
+func (copyTable) ProfileUnrated() string {
+	return "no rated games yet"
+}
+
 // QueueBotFallback is "queue.botFallback".
 func (copyTable) QueueBotFallback() string {
 	return "No captains nearby. A bot is taking the helm."
@@ -772,6 +822,21 @@ func (copyTable) QueueSearching(range_ string, rating string) string {
 // QueueSearchingCount is "queue.searchingCount".
 func (copyTable) QueueSearchingCount(count string) string {
 	return count + " searching"
+}
+
+// ReplayDeployed is "replay.deployed".
+func (copyTable) ReplayDeployed() string {
+	return "fleets deployed"
+}
+
+// ReplayStep is "replay.step".
+func (copyTable) ReplayStep(n string, total string) string {
+	return "volley " + n + " of " + total
+}
+
+// ReplayTitle is "replay.title".
+func (copyTable) ReplayTitle() string {
+	return "REPLAY"
 }
 
 // RoomCodeLabel is "room.codeLabel".
@@ -862,6 +927,21 @@ func (copyTable) ShotSunk(cell string, ship string) string {
 // TermTooSmall is "term.tooSmall".
 func (copyTable) TermTooSmall(cols string, rows string, w string, h string) string {
 	return "Make me bigger: battlesship needs " + cols + "×" + rows + ", you have " + w + "×" + h + "."
+}
+
+// TopColumns is "top.columns".
+func (copyTable) TopColumns() string {
+	return "  #  callsign            rating      W      L"
+}
+
+// TopEmpty is "top.empty".
+func (copyTable) TopEmpty() string {
+	return "Nobody is listed yet: ten rated games and a settled rating put a captain here."
+}
+
+// TopTitle is "top.title".
+func (copyTable) TopTitle(pool string) string {
+	return "LEADERBOARD · " + pool
 }
 
 // TurnTheirs is "turn.theirs".

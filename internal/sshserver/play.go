@@ -17,6 +17,7 @@ import (
 	gossh "golang.org/x/crypto/ssh"
 
 	"github.com/JavierPoduje/battlesship/internal/auth"
+	"github.com/JavierPoduje/battlesship/internal/game"
 	"github.com/JavierPoduje/battlesship/internal/hub"
 	"github.com/JavierPoduje/battlesship/internal/proto"
 	"github.com/JavierPoduje/battlesship/internal/store"
@@ -93,7 +94,18 @@ func (s *Server) play(sess ssh.Session, args []string, next ssh.Handler) {
 			opts.Join = strings.ToUpper(args[1])
 		case "watch":
 			opts.Watch = args[1]
+		case "replay":
+			opts.ReplayID = args[1]
 		}
+	}
+	if st := s.cfg.Stats; st != nil {
+		ctx := sess.Context()
+		opts.Top = func(pool string) (proto.Leaderboard, error) {
+			m, _ := game.ParseMode(pool)
+			return st.Leaderboard(ctx, m)
+		}
+		opts.Profile = func(h string) (proto.Profile, error) { return st.Profile(ctx, h) }
+		opts.Replay = func(id string) (proto.Replay, error) { return st.Replay(ctx, id) }
 	}
 	if !id.Guest && s.cfg.Accounts != nil {
 		opts.OpenWeb = func() (string, error) {

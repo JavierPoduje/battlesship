@@ -341,6 +341,13 @@ Each phase ends green in CI and leaves `main` deployable. Every phase updates th
 - Profile (web + `stats` command + TUI screen): rating graph (web: SVG; TUI: braille sparkline), W/L, accuracy, mean shots to win, **first-shot heatmap** and **placement heatmap** (web: tinted grid; TUI: shaded blocks `░▒▓█`), recent games.
 - Replays: `/g/<id>` scrubber (web) and `ssh battlesship.com replay <id>` (TUI) built from the event fold, with both fleets visible after the end.
 - **Exit:** a seeded scenario of 50 accounts playing 500 rated games produces leaderboards and profiles that match an independent recomputation.
+- *As built (v0.0.7):*
+  - The exit test is `internal/store/stats_test.go` › `TestSeededScenario`, on both stores. Its games include resignations, unrated games and runs of rematches past the pair limit.
+  - Anti-farming is checked inside `Finish`, after both rating rows are locked, so two games between one pair cannot race past the limit. The day is a rolling 24 hours. `Finish` returns the stored result, so the players see the same rated or unrated verdict the record keeps; the simulator caught that mismatch.
+  - The ranked queue refuses accounts under a day old with a message, rather than playing a game that ends unrated.
+  - Profile statistics cover the latest 200 games.
+  - The leaderboard cache is dropped on every finish, rename and deletion, then rebuilt on the next read.
+  - The brass count-up runs on the web only. The terminal shows the new rating and delta without animation.
 
 ### Phase 7 · The live layer and shareability
 
