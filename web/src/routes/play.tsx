@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Header } from "../components/Header";
+import { LiveGames, Ticker } from "../components/Live";
 import { Panel } from "../components/Panel";
 import { copy, unicodeGlyphs as g } from "../design/tokens.gen";
 import { clockText, type State } from "../lib/game";
@@ -212,6 +213,12 @@ function Menu({ st }: { st: State }) {
 				<p className={styles.muted}>
 					{copy.menuYou}: {st.me?.label ?? "…"}
 				</p>
+			</Panel>
+			<Panel title={copy.liveTitle} className={styles.side}>
+				<LiveGames games={st.lobby} />
+			</Panel>
+			<Panel title={copy.tickerTitle} className={styles.side}>
+				<Ticker items={st.ticker} />
 			</Panel>
 		</div>
 	);

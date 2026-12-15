@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 
@@ -41,6 +42,20 @@ func cleanIn(m proto.Message) proto.Message {
 		return m
 	case proto.RoomStatus:
 		m.Code = clean(m.Code)
+		return m
+	case proto.Lobby:
+		m.Games = slices.Clone(m.Games)
+		for i := range m.Games {
+			for p := range m.Games[i].Seats {
+				m.Games[i].Seats[p].Label = clean(m.Games[i].Seats[p].Label)
+			}
+		}
+		return m
+	case proto.Ticker:
+		m.Items = slices.Clone(m.Items)
+		for i := range m.Items {
+			m.Items[i].Winner, m.Items[i].Loser = clean(m.Items[i].Winner), clean(m.Items[i].Loser)
+		}
 		return m
 	case proto.Error:
 		m.Message = clean(m.Message)

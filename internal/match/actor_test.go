@@ -44,7 +44,7 @@ func start(t *testing.T) (*match.Actor, *clock.Fake, *store.Memory, chan string)
 	}}
 	c := match.New(cfg, t0, rand.New(rand.NewPCG(1, 1)))
 	ended := make(chan string, 1)
-	a := match.Start(c, match.Options{Clock: clk, Store: st, Pending: []match.Event{c.Log[0].Event}, OnEnd: func(id string) { ended <- id }})
+	a := match.Start(c, match.Options{Clock: clk, Store: st, Pending: []match.Event{c.Log[0].Event}, OnEnd: func(s match.Summary) { ended <- s.Config.ID }})
 	return a, clk, st, ended
 }
 

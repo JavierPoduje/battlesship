@@ -9,7 +9,10 @@ export type Mode = "classic" | "salvo";
 export type TimeControl = "2+1" | "5+3";
 export type Phase = "placement" | "battle" | "finished";
 export type EndReason = "sunk" | "resign" | "timeout" | "abandon" | "abort";
-export type MatchEventKind = "placed" | "battle_started" | "volley" | "suspended" | "resumed" | "controller" | "presence" | "finished";
+export type MatchEventKind = "placed" | "battle_started" | "volley" | "suspended" | "resumed" | "controller" | "presence" | "finished" | "emote";
+export type EmoteName = "gg" | "glhf" | "nice" | "oops" | "wow";
+
+export const EMOTE_NAMES: readonly EmoteName[] = ["gg", "glhf", "nice", "oops", "wow"];
 
 export interface LeaderRow {
 	rank: number;
@@ -186,6 +189,8 @@ export interface MatchSnapshot {
 	placeBy?: number;
 	result?: Result;
 	viewers: number;
+	exhibition?: boolean;
+	heat?: number[];
 	online: [boolean, boolean];
 }
 
@@ -203,12 +208,43 @@ export interface MatchEvent {
 	controller?: boolean;
 	online?: [boolean, boolean];
 	result?: Result;
+	emote?: EmoteName;
+	heat?: number[];
 }
 
 export interface Error {
 	code: string;
 	message: string;
 	ref?: string;
+}
+
+export interface LiveGame {
+	match: string;
+	mode: Mode;
+	tc: TimeControl;
+	rated: boolean;
+	exhibition?: boolean;
+	seats: [Seat, Seat];
+	viewers: number;
+}
+
+export interface Lobby {
+	games: LiveGame[];
+}
+
+export interface TickerItem {
+	match: string;
+	mode: Mode;
+	winner: string;
+	loser: string;
+	rating?: number;
+	reason: EndReason;
+	shots: number;
+	at: number;
+}
+
+export interface Ticker {
+	items: TickerItem[];
 }
 
 /** Every message the server sends, discriminated on t. */
@@ -220,11 +256,13 @@ export type ServerMessage =
 	| { t: "room.status"; d: RoomStatus }
 	| { t: "match.snapshot"; d: MatchSnapshot }
 	| { t: "match.event"; d: MatchEvent }
-	| { t: "error"; d: Error };
+	| { t: "error"; d: Error }
+	| { t: "lobby.games"; d: Lobby }
+	| { t: "ticker"; d: Ticker };
 
 export type ServerEnvelope = { v: typeof PROTOCOL_VERSION; seq?: number } & ServerMessage;
 
-const serverTypes: ReadonlySet<string> = new Set(["hello", "pong", "presence", "queue.status", "room.status", "match.snapshot", "match.event", "error"]);
+const serverTypes: ReadonlySet<string> = new Set(["hello", "pong", "presence", "queue.status", "room.status", "match.snapshot", "match.event", "error", "lobby.games", "ticker"]);
 
 export function isServerEnvelope(x: unknown): x is ServerEnvelope {
 	if (typeof x !== "object" || x === null) return false;
@@ -278,6 +316,10 @@ export interface Ping {
 	clientNow: number;
 }
 
+export interface Emote {
+	emote: EmoteName;
+}
+
 /** Every message the client sends, discriminated on t. */
 export type ClientMessage =
 	| { t: "queue.join"; d: QueueJoin }
@@ -290,11 +332,12 @@ export type ClientMessage =
 	| { t: "resign"; d: Resign }
 	| { t: "spectate"; d: Spectate }
 	| { t: "resume"; d: Resume }
-	| { t: "ping"; d: Ping };
+	| { t: "ping"; d: Ping }
+	| { t: "emote"; d: Emote };
 
 export type ClientEnvelope = { v: typeof PROTOCOL_VERSION; seq?: number } & ClientMessage;
 
-const clientTypes: ReadonlySet<string> = new Set(["queue.join", "queue.leave", "bot.play", "room.create", "room.join", "place.submit", "fire", "resign", "spectate", "resume", "ping"]);
+const clientTypes: ReadonlySet<string> = new Set(["queue.join", "queue.leave", "bot.play", "room.create", "room.join", "place.submit", "fire", "resign", "spectate", "resume", "ping", "emote"]);
 
 export function isClientEnvelope(x: unknown): x is ClientEnvelope {
 	if (typeof x !== "object" || x === null) return false;

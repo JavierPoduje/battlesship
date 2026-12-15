@@ -20,7 +20,7 @@ func renderProtoTS() ([]byte, error) {
 	for _, e := range proto.Enums {
 		p("export type %s = %s;\n", e.Name, quoteList(e.Values, " | "))
 	}
-	p("\n")
+	p("\nexport const EMOTE_NAMES: readonly EmoteName[] = [%s];\n\n", quoteList(proto.Emotes, ", "))
 
 	seen := map[reflect.Type]bool{}
 	var emit func(t reflect.Type) error

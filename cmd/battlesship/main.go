@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"strings"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/JavierPoduje/battlesship/internal/clock"
 	"github.com/JavierPoduje/battlesship/internal/hub"
+	"github.com/JavierPoduje/battlesship/internal/obs"
 	"github.com/JavierPoduje/battlesship/internal/server"
 	"github.com/JavierPoduje/battlesship/internal/sshserver"
 	"github.com/JavierPoduje/battlesship/internal/store"
@@ -52,7 +54,7 @@ func run() error {
 		return err
 	}
 	defer closeStore()
-	h := hub.New(hub.Options{Clock: clock.Real{}, Store: st, Logger: log})
+	h := hub.New(hub.Options{Clock: clock.Real{}, Store: st, Logger: log, Exhibition: os.Getenv("EXHIBITION") != "off"})
 	publicURL := env("PUBLIC_URL", "http://localhost:8080")
 	if err := h.Restore(ctx); err != nil {
 		return fmt.Errorf("restore live matches: %w", err)
@@ -94,13 +96,21 @@ func run() error {
 	g.Go(func() error { h.Run(gctx); return nil })
 	g.Go(sshSrv.ListenAndServe)
 	g.Go(httpSrv.ListenAndServe)
+	// Metrics listen on their own port, which only Fly's scraper reaches.
+	metrics := &http.Server{Addr: env("METRICS_ADDR", ":9091"), Handler: obs.Metrics(h), ReadHeaderTimeout: 5 * time.Second}
+	g.Go(func() error {
+		if err := metrics.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			log.Error("metrics", "err", err) // the game goes on without them
+		}
+		return nil
+	})
 	g.Go(func() error {
 		<-gctx.Done()
 		log.Info("shutting down")
 		h.Shutdown() // freeze and store every live match's clocks first
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		return errors.Join(httpSrv.Shutdown(shutdownCtx), sshSrv.Shutdown(shutdownCtx))
+		return errors.Join(httpSrv.Shutdown(shutdownCtx), sshSrv.Shutdown(shutdownCtx), metrics.Shutdown(shutdownCtx))
 	})
 	log.Info("battlesship started", "version", version)
 	return g.Wait()

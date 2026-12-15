@@ -1,0 +1,32 @@
+.list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 0.25lh;
+}
+
+.list li {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1ch;
+}
+
+.list a {
+	color: var(--color-sonar);
+}
+
+.muted {
+	color: var(--color-mist);
+}
+
+.brass {
+	color: var(--color-brass);
+}
+
+.emotes {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.5ch 1ch;
+}
