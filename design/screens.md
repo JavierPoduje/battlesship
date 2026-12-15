@@ -198,7 +198,7 @@ drag and drop, `r` to rotate, tap-tap on touch.
  │ 9 · · · · · · · · ○ · │ │ 9 · · · ○ · · · · · · │ │                      │
  │10 · · · · · · ■ ■ ■ · │ │10 ▓ ▓ · · · · · · · · │ │ ✓ fleet verified     │
  ╰───────────────────────╯ ╰───────────────────────╯ ╰──────────────────────╯
-  replay: battlesship.sh/g/7KQ2MXRA
+  replay: battlesship.com/g/7KQ2MXRA
   ⏎ rematch   n new game   v replay   esc menu
 ```
 
@@ -237,7 +237,7 @@ estimate under the board it is attacking: background shading from `abyss` to
   tab classic/salvo   ↑↓ scroll   ⏎ profile   esc back
 ```
 
-Also available as `ssh battlesship.sh top [classic|salvo] [--json]`.
+Also available as `ssh battlesship.com top [classic|salvo] [--json]`.
 
 ## 10. Profile
 
@@ -261,7 +261,7 @@ Also available as `ssh battlesship.sh top [classic|salvo] [--json]`.
   tab first shots / placements   ⏎ open game   esc back
 ```
 
-Also `ssh battlesship.sh stats <callsign> [--json]`. The web draws the rating
+Also `ssh battlesship.com stats <callsign> [--json]`. The web draws the rating
 line as SVG and the heatmaps as tinted cells.
 
 ## 11. Sign in with your terminal (web) / login code (terminal)
@@ -273,7 +273,7 @@ Web:
   │                                                     │
   │  Run this in your terminal:                         │
   │                                                     │
-  │    $ ssh battlesship.sh login K7Q-2MX        copy   │
+  │    $ ssh battlesship.com login K7Q-2MX        copy   │
   │                                                     │
   │  ◌ waiting… (expires in 1:52)                       │
   │                                                     │
@@ -281,14 +281,14 @@ Web:
   ╰─────────────────────────────────────────────────────╯
 ```
 
-Terminal (`ssh battlesship.sh login K7Q-2MX`, non-interactive):
+Terminal (`ssh battlesship.com login K7Q-2MX`, non-interactive):
 
 ```
 ✓ Signed in to the browser as kestrel. You can close this terminal.
 ```
 
 The reverse, terminal to web: `w` in the menu shows a QR code drawn with
-half-block characters, plus `battlesship.sh/l/Q4T9-ZP2W` (single use, 2 min).
+half-block characters, plus `battlesship.com/l/Q4T9-ZP2W` (single use, 2 min).
 
 ## 12. Help
 

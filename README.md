@@ -1,7 +1,7 @@
 <h1 align="center">◈ battlesship</h1>
 
 <p align="center"><b>Naval warfare for terminals and browsers.</b><br>
-A ranked, real-time naval battle game you play from <code>ssh battlesship.sh</code> or from a browser:<br>
+A ranked, real-time naval battle game you play from <code>ssh battlesship.com</code> or from a browser:<br>
 same match, same ratings, either side on either client.</p>
 
 ---

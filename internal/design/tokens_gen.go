@@ -171,7 +171,7 @@ func (copyTable) AppNotAffiliated() string {
 
 // AppSshCommand is "app.sshCommand".
 func (copyTable) AppSshCommand() string {
-	return "ssh battlesship.sh"
+	return "ssh battlesship.com"
 }
 
 // AppTagline is "app.tagline".

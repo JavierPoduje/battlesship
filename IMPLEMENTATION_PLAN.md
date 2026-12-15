@@ -2,7 +2,7 @@
 
 **Status:** v1 · 11 December 2026 · architecture locked, ready to execute phase by phase.
 
-**One line:** a real-time, ranked naval battle game you can play from a terminal (`ssh battlesship.sh`) or a browser (`battlesship.sh`). Both players share the same match, the same ratings and the same live world, and either side can be on either client.
+**One line:** a real-time, ranked naval battle game you can play from a terminal (`ssh battlesship.com`) or a browser (`battlesship.com`). Both players share the same match, the same ratings and the same live world, and either side can be on either client.
 
 **Why it exists:** it's a portfolio piece. Every decision below is judged by one question: *will an engineer or a recruiter who spends 90 seconds on it come away impressed, and will one who spends 90 minutes in the repo come away more impressed?*
 
@@ -12,8 +12,8 @@ This plan starts from a checkable definition of launch (§2) and works backwards
 
 ## 0. The pitch: what someone sees in 90 seconds
 
-1. They open `battlesship.sh`. A live bot-vs-bot exhibition plays in the hero, with the bot's **probability heatmap** glowing under the enemy grid. Above it: `● 412 captains online · 61% in a terminal · ≈ 37 battles at sea`, and a ticker of real results ("kestrel (1612) sank vexer's Carrier in 38 shots").
-2. Two buttons: **Play in browser** and a copyable **`ssh battlesship.sh`**.
+1. They open `battlesship.com`. A live bot-vs-bot exhibition plays in the hero, with the bot's **probability heatmap** glowing under the enemy grid. Above it: `● 412 captains online · 61% in a terminal · ≈ 37 battles at sea`, and a ticker of real results ("kestrel (1612) sank vexer's Carrier in 38 shots").
+2. Two buttons: **Play in browser** and a copyable **`ssh battlesship.com`**.
 3. They click Play and are firing shots within **two clicks and under 10 seconds**, with no sign-up (guest vs. a bot, or vs. a human if the queue has one).
 4. They try the terminal version. It is plainly the same product: same palette, same glyphs, same layout, same key bindings, same wording.
 5. They open the GitHub repo: architecture diagram, CI badges, ADRs, a deterministic simulation suite that plays 100k matches per CI run, a cross-client end-to-end test (Playwright drives the web player while a Go SSH client plays the other side), a write-up on the rating math, and a "provably fair" write-up.
@@ -35,7 +35,7 @@ This plan starts from a checkable definition of launch (§2) and works backwards
 | Client parity | The **TUI is a protocol client too**: it talks to the hub through the same `Client` interface the WebSocket adapter uses (in-process, no serialization) | The terminal and the web can't diverge in behaviour, because they consume identical messages. Bots use the same interface as well. | TUI calling game internals directly (two code paths, two sets of bugs) |
 | Database | **Neon Postgres** (Frankfurt, matches the Fly region) + **pgx v5 + sqlc + goose** (migrations embedded, run on boot) | Real Postgres, free tier, you already use Neon; sqlc gives typed queries without an ORM | Fly Managed Postgres (≈$38/mo floor); SQLite on a Fly volume (fine technically, but pins the app to one volume and makes backups your problem) |
 | Hosting | **Fly.io**, one `shared-cpu-1x` 512 MB machine in `fra`, `auto_stop_machines = off`, **dedicated IPv4** ($2/mo) | SSH needs raw TCP on port 22, and Fly's shared IPv4 is HTTP-only. Fly's own proxy uses port 22 inside the VM, so the app listens on 2222 and Fly maps 22→2222. | Hetzner VPS (cheaper, but you own patching, TLS and backups) |
-| Domain | **battlesship.sh** (`ssh battlesship.sh` reads like a command, which is the pitch) | — | .com (redirect later if wanted) |
+| Domain | **battlesship.com** (`ssh battlesship.com` still reads like a command, which is the pitch) | — | battlesship.sh (not bought) |
 | Rating | **Glicko-2**, written in-house (~200 lines), updated after every game (Lichess-style), start 1500 / RD 350 / σ 0.06 / τ 0.5, shown as **"Rating"** with a provisional `?` while RD > 110. Checked against the worked example in Glickman's paper. | It's "ELO like chess" done the way modern chess sites do it (chess.com and Lichess both use Glicko): new players converge fast and rust is modelled. Writing it in-house makes a good docs/rating.md. | Plain Elo (no uncertainty, so new accounts swing wildly or never move); a library (the Go ones are stale and disagree on parameters) |
 | Fairness | **Server-authoritative + SHA-256 fleet commitments**: at battle start each player gets `H(layout‖salt)` for the opponent's fleet; on game end the layout and salt are revealed and both clients verify the hash (WebCrypto / Go) and show "✓ fleet verified" | The client never receives hidden ships (no cheating by reading the socket), and the server can't move ships mid-game without being caught. It's an easy thing to explain and show off. | Plain trust-the-server |
 | Identity | Accounts own **many credentials**: SSH public keys, GitHub OAuth, and **"sign in with your terminal"** link codes in both directions. Guests can play casual and bot games with no account. | Zero passwords anywhere; terminal users never fill in a form; one account plays from either client | Email + password (friction, and a credential store to protect) |
@@ -61,15 +61,15 @@ This plan starts from a checkable definition of launch (§2) and works backwards
 
 Launch means every line below is true in production, verified by a script or a test where possible:
 
-1. `ssh battlesship.sh` from macOS Terminal, iTerm2, Ghostty, Windows Terminal and a Linux VT shows the branded screen within **1 s** on a normal connection. The host key fingerprint matches the one published on the website and in the DNS SSHFP record.
+1. `ssh battlesship.com` from macOS Terminal, iTerm2, Ghostty, Windows Terminal and a Linux VT shows the branded screen within **1 s** on a normal connection. The host key fingerprint matches the one published on the website and in the DNS SSHFP record.
 2. A brand-new terminal user is **firing at a bot within 10 s** without creating anything. Pressing `c` lets them claim a callsign, which binds their SSH key to a new account.
-3. A brand-new web visitor is **firing at a bot within two clicks**. They can sign in with GitHub, or with their terminal: the page shows `ssh battlesship.sh login K7Q-2MX`, the user runs it, and the browser signs in by itself within 1 s.
-4. A web player and an SSH player can (a) meet through ranked matchmaking, (b) meet through a room code (`ssh battlesship.sh join XK4P` ↔ `battlesship.sh/r/XK4P`), (c) finish the game, and (d) both see the same Glicko-2 rating change.
+3. A brand-new web visitor is **firing at a bot within two clicks**. They can sign in with GitHub, or with their terminal: the page shows `ssh battlesship.com login K7Q-2MX`, the user runs it, and the browser signs in by itself within 1 s.
+4. A web player and an SSH player can (a) meet through ranked matchmaking, (b) meet through a room code (`ssh battlesship.com join XK4P` ↔ `battlesship.com/r/XK4P`), (c) finish the game, and (d) both see the same Glicko-2 rating change.
 5. A player who starts a game in the terminal can open the web app on the same account mid-game and **take over** that game; the terminal shows "Continued in browser". The reverse works too.
 6. Killing a client mid-game (closing the tab, `kill -9` on `ssh`) and reconnecting within the player's remaining clock resumes the exact state. A **server deploy mid-game** loses no game: clocks freeze for the downtime and clients reconnect and resume.
 7. Neither player's client, nor any spectator's, ever receives an unrevealed ship coordinate. An automated assertion enforces this across 100k simulated matches in CI.
 8. At game end both clients show "✓ fleet verified" after checking the commitment hash locally.
-9. Leaderboard (Classic and Salvo), profiles (rating graph, accuracy, shot and placement heatmaps, recent games) and replays with permalinks work on both clients. `ssh battlesship.sh top --json | jq` works.
+9. Leaderboard (Classic and Salvo), profiles (rating graph, accuracy, shot and placement heatmaps, recent games) and replays with permalinks work on both clients. `ssh battlesship.com top --json | jq` works.
 10. The online counters, live games list, spectating and results ticker update in real time on both clients. Bots are never counted as online players.
 11. A shared replay or profile link pasted into Slack, X or WhatsApp shows a generated OG image of the final boards.
 12. A load test of **5,000 concurrent clients (2,500 matches, half SSH and half web) on the production machine size** keeps p99 move-to-opponent latency under 100 ms server-side, with no errors. The README publishes the numbers.
@@ -88,10 +88,10 @@ Launch means every line below is true in production, verified by a script or a t
 | The site is down when they visit | Uptime alerts, rehydrating restarts, `/status`, migrations that can't brick a boot (P8) |
 | It looks like a generic AI template | Single design SSOT, a specific art direction ("sonar terminal"), screen mocks done before code, `unslop`/design pass (P0, P4) |
 | The two clients drift apart visually | Tokens, glyphs and copy are generated into both; teatest goldens and Playwright screenshots in CI (P0, P3, P4) |
-| An offensive callsign lands on the leaderboard | Callsign rules + denylist + report button + `ssh battlesship.sh admin` ban/rename (P5, P8) |
+| An offensive callsign lands on the leaderboard | Callsign rules + denylist + report button + `ssh battlesship.com admin` ban/rename (P5, P8) |
 | A handle with escape sequences hijacks someone else's terminal | Handles are `^[a-z][a-z0-9_-]{2,15}$`, and every externally sourced string is sanitized again before rendering in the TUI. Fuzz test. (P5) |
 | The SSH "unknown host key" prompt scares people | The host key stays stable across deploys (stored as a secret), with an SSHFP record and the fingerprint printed on the site (P0, P9) |
-| Windows/old terminals render glyphs badly | Every glyph has an ASCII fallback in tokens; `ssh battlesship.sh -t ascii` and auto-detection via `TERM`/color profile (P3) |
+| Windows/old terminals render glyphs badly | Every glyph has an ASCII fallback in tokens; `ssh battlesship.com -t ascii` and auto-detection via `TERM`/color profile (P3) |
 | Rating farming with alt accounts | Rated games need two accounts at least 24 h old; at most 3 rated games per pair per day; aborted games (fewer than 2 shots each) are unrated (P6) |
 | The repo looks messy or over-engineered | ADRs explain every non-obvious choice; standard Go layout; no dead code; CI green on main; small focused packages (all phases) |
 | Neon cold start makes the first page slow | The pool keeps one warm connection with a 4-minute heartbeat query; hot read paths (leaderboard, counters) are served from memory (P6, P7) |
@@ -139,7 +139,7 @@ Every transition and every shot is an **event** (`match_events`, append-only, `s
 
 ```
                          ┌──────────────────── battlesship (one Go process) ─────────────────────┐
-  ssh battlesship.sh ──▶ │ ssh/ (Wish v2) ──▶ tui/ (Bubble Tea v2) ──┐                           │
+  ssh battlesship.com ──▶ │ ssh/ (Wish v2) ──▶ tui/ (Bubble Tea v2) ──┐                           │
                          │                                            │  Client interface         │
   browser ──── HTTPS ──▶ │ httpapi/ (REST, OAuth, OG, static web/)    ├──▶ hub/ ──▶ match/ (actor │
           └─── WSS ────▶ │ ws/ (coder/websocket, JSON) ──────────────┘    lobby,     per match)  │
@@ -211,7 +211,7 @@ Indexes: `ratings(pool, rating desc) where rd < 110`, `matches(status)`, `matche
 - **SSH, unknown key:** guest mode immediately, with "press `c` to claim a callsign". Claiming creates the account and binds the key. A client with no key at all gets guest-only mode via keyboard-interactive auth.
 - **Web guest:** a signed guest cookie gives a guest identity that can play casual and bot games.
 - **GitHub OAuth:** creates or attaches an account. It then fetches `https://github.com/<login>.keys` and offers "Link these 2 SSH keys?", so the terminal knows you with zero further steps.
-- **Sign in with your terminal (web → SSH):** the web page shows `ssh battlesship.sh login K7Q-2MX`. The command, authenticated by key, marks the code; the waiting browser's WebSocket gets `hello` with the account and the cookie session is upgraded.
+- **Sign in with your terminal (web → SSH):** the web page shows `ssh battlesship.com login K7Q-2MX`. The command, authenticated by key, marks the code; the waiting browser's WebSocket gets `hello` with the account and the cookie session is upgraded.
 - **Open in browser (SSH → web):** pressing `w` in the TUI shows a **QR code** (rendered with half-block characters) and a short URL carrying a single-use, 2-minute token.
 - **Extra keys:** a signed-in web user can add keys through the same `login` flow from another machine.
 - Sessions: an opaque random 32-byte token in an `HttpOnly; Secure; SameSite=Lax` cookie, stored hashed. CSRF token on state-changing REST calls. The WebSocket checks Origin.
@@ -286,7 +286,7 @@ Each phase ends green in CI and leaves `main` deployable. Every phase updates th
 - `docs/adr/0001-single-binary.md` … `0006` (single binary, Glicko-2, commitments, TUI-as-client, JSON protocol, Neon).
 - GitHub Actions: `lint`, `test` (with `-race` and a Postgres service container), `gen-check`, `web` (typecheck, Vitest, build), `e2e` (later), `deploy` (on tag).
 - Fly app `battlesship` in `fra`; `fly.toml` with the HTTP service (80/443, TLS) + a raw TCP service (external 22 → internal 2222, `handlers = []`); dedicated IPv4; `min_machines_running = 1`, auto-stop off; `/healthz` check; a persistent Ed25519 host key in the `SSH_HOST_KEY` secret.
-- **Exit:** a hello-world binary is deployed. `ssh battlesship.sh` prints a branded line using generated tokens, `https://battlesship.sh` serves the SPA shell with the same colors, and CI is green.
+- **Exit:** a hello-world binary is deployed. `ssh battlesship.com` prints a branded line using generated tokens, `https://battlesship.com` serves the SPA shell with the same colors, and CI is green.
 
 ### Phase 1 · Game engine, rating, bots (pure Go)
 
@@ -336,7 +336,7 @@ Each phase ends green in CI and leaves `main` deployable. Every phase updates th
 - Ranked queue per pool/time control; anti-farming rules (§3); abort rules; rating deltas shown on both clients with the brass count-up.
 - Leaderboard: per pool, listed only when RD < 110 and 10+ games, in-memory cache refreshed on every finalize.
 - Profile (web + `stats` command + TUI screen): rating graph (web: SVG; TUI: braille sparkline), W/L, accuracy, mean shots to win, **first-shot heatmap** and **placement heatmap** (web: tinted grid; TUI: shaded blocks `░▒▓█`), recent games.
-- Replays: `/g/<id>` scrubber (web) and `ssh battlesship.sh replay <id>` (TUI) built from the event fold, with both fleets visible after the end.
+- Replays: `/g/<id>` scrubber (web) and `ssh battlesship.com replay <id>` (TUI) built from the event fold, with both fleets visible after the end.
 - **Exit:** a seeded scenario of 50 accounts playing 500 rated games produces leaderboards and profiles that match an independent recomputation.
 
 ### Phase 7 · The live layer and shareability
@@ -352,12 +352,12 @@ Each phase ends green in CI and leaves `main` deployable. Every phase updates th
 - `cmd/swarm`: N bot clients over real WS and real SSH against a staging app on the production machine size, ramping to 5,000. Record p50/p99 move latency, memory and CPU, and publish them in the README with the exact command.
 - Security review (`/security-review` + manual): rate limits on every endpoint, CSP (no inline script), cookie flags, OAuth state, WebSocket origin, SSH resource caps, SQL only through sqlc, terminal escape sanitization, admin command authorization, dependency audit (`govulncheck`, `pnpm audit`) in CI.
 - Ops: graceful shutdown (drain, persist, tell clients "back in a moment"), rehydrate on boot, verified in staging by deploying during a live game. Sentry, Grafana Cloud scrape, uptime monitor (Better Stack free or similar) for both `https://` and a TCP check on port 22. Public `/status` page.
-- Admin over SSH: `ssh battlesship.sh admin` (admins only): ban, rename, resolve reports, live connections view.
+- Admin over SSH: `ssh battlesship.com admin` (admins only): ban, rename, resolve reports, live connections view.
 - **Exit:** load numbers meet §2.12; a deploy during a live cross-client game loses nothing; the security checklist is all ticked.
 
 ### Phase 9 · Launch kit
 
-- README: hero GIFs (VHS tapes in `tapes/` regenerated in CI; web capture via Playwright video), a 30-second pitch, an architecture diagram, "Try it" (`ssh battlesship.sh`), engineering highlights linking to code, benchmark tables, and how to run locally in one command (`docker compose up` with Postgres + `make dev`).
+- README: hero GIFs (VHS tapes in `tapes/` regenerated in CI; web capture via Playwright video), a 30-second pitch, an architecture diagram, "Try it" (`ssh battlesship.com`), engineering highlights linking to code, benchmark tables, and how to run locally in one command (`docker compose up` with Postgres + `make dev`).
 - docs: `architecture.md`, `protocol.md`, `rating.md` (with the worked example), `fairness.md`, `bots.md`, `simulation.md`, `ops.md`.
 - SSHFP DNS record + fingerprint on the site; `security.txt`; privacy page.
 - Launch posts drafted for Show HN, r/golang, r/commandline, X/LinkedIn (you post them).
@@ -367,10 +367,10 @@ Each phase ends green in CI and leaves `main` deployable. Every phase updates th
 
 ## 8. What I need from you (only you can do these)
 
-1. **Buy `battlesship.sh`** and point its nameservers or records where I tell you in Phase 0 (A/AAAA to the Fly IPs, plus SSHFP later).
+1. **Buy `battlesship.com`** and point its nameservers or records where I tell you in Phase 0 (A/AAAA to the Fly IPs, plus SSHFP later).
 2. **Fly.io:** confirm you're logged in (`fly auth whoami`) with billing on; I'll create the app and allocate the dedicated IPv4 (about $2/mo; the machine is about $3/mo).
 3. **Neon:** create a project `battlesship` in AWS eu-central-1 (Frankfurt) and give me the pooled + direct connection strings (as Fly secrets; never pasted in chat).
-4. **GitHub:** create the public repo `battlesship` (or tell me to with `gh`), and an OAuth App with callback `https://battlesship.sh/auth/github/callback` (plus a dev app for `http://localhost:8080`).
+4. **GitHub:** create the public repo `battlesship` (or tell me to with `gh`), and an OAuth App with callback `https://battlesship.com/auth/github/callback` (plus a dev app for `http://localhost:8080`).
 5. **Sentry** (free) project DSNs for Go and React; **Grafana Cloud** free stack (optional, Phase 8).
 6. Approve the art direction once the mocks in `design/screens.md` exist (end of Phase 0). This is the one design checkpoint.
 7. Post the launch posts yourself (Phase 9).

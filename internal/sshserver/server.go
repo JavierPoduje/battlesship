@@ -1,5 +1,5 @@
 // Package sshserver serves battlesship over SSH: interactive sessions get the
-// Bubble Tea client, sessions with a command (`ssh battlesship.sh version`)
+// Bubble Tea client, sessions with a command (`ssh battlesship.com version`)
 // get plain text that can be piped.
 package sshserver
 

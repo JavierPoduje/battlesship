@@ -2,7 +2,7 @@
   "$comment": "Every user-facing string shared by the terminal and the web. Placeholders use {name}. `make gen` emits Go and TS. Keep the voice: terse, nautical, a little dry.",
   "app.name": "battlesship",
   "app.tagline": "Naval warfare for terminals and browsers.",
-  "app.sshCommand": "ssh battlesship.sh",
+  "app.sshCommand": "ssh battlesship.com",
   "app.notAffiliated": "Not affiliated with Hasbro.",
 
   "presence.online": "{count} online",

@@ -116,7 +116,7 @@ type Param = string | number;
 export const copy = {
   appName: "battlesship",
   appNotAffiliated: "Not affiliated with Hasbro.",
-  appSshCommand: "ssh battlesship.sh",
+  appSshCommand: "ssh battlesship.com",
   appTagline: "Naval warfare for terminals and browsers.",
   boardEnemy: "ENEMY WATERS",
   boardTheirFleet: "THEIR FLEET",
