@@ -85,6 +85,13 @@ test("terminal and browser: claim, sign in both ways, add a key, revoke, export,
 	await phone.goto("/account");
 	await expect(phone.getByText("You are not signed in.")).toBeVisible();
 
+	// The public profile of a captain with no games yet.
+	await page.goto(`/u/${name}`);
+	await expect(page.getByRole("heading", { name: name.toUpperCase() })).toBeVisible();
+	await expect(page.getByText("No finished games yet.")).toBeVisible();
+	await axe(page);
+	await page.goto("/account");
+
 	// Export.
 	const download = page.waitForEvent("download");
 	await page.getByRole("link", { name: /Download everything/ }).click();

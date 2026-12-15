@@ -5,10 +5,12 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/json"
 	"encoding/pem"
 	"io"
 	"log/slog"
 	"net"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -19,6 +21,7 @@ import (
 	"github.com/JavierPoduje/battlesship/internal/clock"
 	"github.com/JavierPoduje/battlesship/internal/hub"
 	"github.com/JavierPoduje/battlesship/internal/match"
+	"github.com/JavierPoduje/battlesship/internal/proto"
 	"github.com/JavierPoduje/battlesship/internal/store"
 )
 
@@ -28,7 +31,7 @@ type finishes struct {
 	done chan match.Event
 }
 
-func (f finishes) Finish(ctx context.Context, st *match.State, e match.Event) ([2]int, error) {
+func (f finishes) Finish(ctx context.Context, st *match.State, e match.Event) (match.End, error) {
 	d, err := f.Memory.Finish(ctx, st, e)
 	f.done <- e
 	return d, err
@@ -72,7 +75,7 @@ func TestGuestPlaysABotOverSSH(t *testing.T) {
 	}
 	addr := ln.Addr().String()
 	_ = ln.Close()
-	srv, err := New(Config{Addr: addr, HostKeyPEM: pem.EncodeToMemory(pemBlock), Version: "test", Logger: log, Hub: h, Accounts: st})
+	srv, err := New(Config{Addr: addr, HostKeyPEM: pem.EncodeToMemory(pemBlock), Version: "test", Logger: log, Hub: h, Accounts: st, Stats: st, PublicURL: "https://x"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,9 +127,17 @@ func TestGuestPlaysABotOverSSH(t *testing.T) {
 		left  = "\x1b[D"
 		enter = "\r"
 	)
-	press(down, down, enter) // Play a bot → the bot list, Kraken selected
+	// Wait for each move to show before the next key: under -race a key
+	// can otherwise land before the menu is ready for it.
+	press(down)
+	waitFor(t, out, "▸ Ranked")
+	press(down)
+	waitFor(t, out, "▸ Play a bot")
+	press(enter) // the bot list, Kraken selected
 	waitFor(t, out, "Dinghy")
-	press(up, up, enter) // Dinghy
+	press(up, up)
+	waitFor(t, out, "▸ Dinghy")
+	press(enter)
 	waitFor(t, out, "YOUR FLEET")
 	press("a")
 	waitFor(t, out, "ENEMY WATERS")
@@ -172,6 +183,33 @@ sweep:
 		t.Fatalf("game ended by %q, want every ship sunk", end.End.Reason)
 	}
 	waitFor(t, out, "replay:")
+
+	// The record commands answer plain text, JSON and errors.
+	if _, err := st.CreateAccount(context.Background(), "kestrel"); err != nil {
+		t.Fatal(err)
+	}
+	run := func(cmd string) (string, error) {
+		s, err := client.NewSession()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = s.Close() }()
+		b, err := s.CombinedOutput(cmd)
+		return string(b), err
+	}
+	if o, err := run("top salvo"); err != nil || !strings.Contains(o, "LEADERBOARD · SALVO") {
+		t.Fatalf("top: %v %q", err, o)
+	}
+	o, err := run("stats KESTREL --json")
+	var p proto.Profile
+	if err != nil || json.Unmarshal([]byte(o), &p) != nil || p.Handle != "kestrel" {
+		t.Fatalf("stats --json: %v %q", err, o)
+	}
+	for _, bad := range []string{"top chess", "stats nobody", "stats"} {
+		if o, err := run(bad); err == nil || strings.Contains(o, "\x1b") {
+			t.Fatalf("%s: want an error, got %q", bad, o)
+		}
+	}
 }
 
 func waitFor(t *testing.T, s *screen, sub string) {

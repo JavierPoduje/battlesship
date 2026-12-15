@@ -14,6 +14,17 @@ const (
 	Salvo               // one shot per ship you still have afloat, resolved together
 )
 
+// ParseMode reads a pool id.
+func ParseMode(s string) (Mode, bool) {
+	switch s {
+	case "classic":
+		return Classic, true
+	case "salvo":
+		return Salvo, true
+	}
+	return 0, false
+}
+
 // String is the pool id: "classic" or "salvo".
 func (m Mode) String() string {
 	switch m {

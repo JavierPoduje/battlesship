@@ -27,6 +27,8 @@ type Config struct {
 	GitHub   GitHub
 	// PublicURL is where the site is reached, for OAuth callbacks.
 	PublicURL string
+	// Stats serves leaderboards, profiles and replays; nil: none.
+	Stats Stats
 }
 
 // Server is the HTTP server.
@@ -55,6 +57,9 @@ func New(cfg Config) *Server {
 	}
 	if cfg.Accounts != nil {
 		id.routes(mux)
+	}
+	if cfg.Stats != nil {
+		statsRoutes(mux, cfg.Stats, log)
 	}
 	if cfg.Hub != nil {
 		mux.Handle("GET /ws", wsHandler(cfg.Hub, id.wsIdentity))

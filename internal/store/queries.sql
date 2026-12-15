@@ -21,7 +21,7 @@ SELECT id FROM matches WHERE status = 'live' ORDER BY created_at;
 -- name: FinishMatch :exec
 UPDATE matches
 SET status = 'finished', ended_at = $2, winner = $3, end_reason = $4,
-    p1_commit = $5, p2_commit = $6, p1_rating_delta = $7, p2_rating_delta = $8
+    p1_commit = $5, p2_commit = $6, p1_rating_delta = $7, p2_rating_delta = $8, rated = $9
 WHERE id = $1;
 
 -- name: GetRating :one
@@ -140,3 +140,28 @@ UPDATE match_events SET payload = $3 WHERE match_id = $1 AND seq = $2;
 
 -- name: DeleteAccount :exec
 DELETE FROM accounts WHERE id = $1;
+
+-- name: PairGames :one
+-- Rated games two accounts finished against each other since a time.
+SELECT count(*) FROM matches
+WHERE rated AND status = 'finished' AND ended_at > sqlc.arg(since)
+  AND ((p1_account = sqlc.arg(a) AND p2_account = sqlc.arg(b)) OR (p1_account = sqlc.arg(b) AND p2_account = sqlc.arg(a)));
+
+-- name: Standings :many
+SELECT r.account_id, a.handle::text AS handle, r.rating, r.rd, r.vol, r.games, r.wins, r.losses
+FROM ratings r JOIN accounts a ON a.id = r.account_id
+WHERE r.pool = $1 AND r.rd < 110 AND r.games >= sqlc.arg(min_games)::int AND a.banned_at IS NULL AND a.deleted_at IS NULL;
+
+-- name: AccountByHandle :one
+SELECT id, handle::text AS handle, github_id, created_at FROM accounts WHERE handle = $1 AND deleted_at IS NULL;
+
+-- name: AccountHistory :many
+SELECT pool, rating, at FROM rating_history WHERE account_id = $1 ORDER BY at, match_id;
+
+-- name: RecentFinished :many
+SELECT id FROM matches
+WHERE status = 'finished' AND (p1_account = $1 OR p2_account = $1)
+ORDER BY ended_at DESC LIMIT $2;
+
+-- name: EventsOf :many
+SELECT match_id, payload FROM match_events WHERE match_id = ANY(sqlc.arg(ids)::text[]) ORDER BY match_id, seq;
