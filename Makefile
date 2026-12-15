@@ -12,12 +12,14 @@ setup: ## install web dependencies and the Playwright browser
 	cd web && pnpm install --frozen-lockfile && pnpm exec playwright install chromium
 
 .PHONY: gen
-gen: ## regenerate Go/TS/CSS from design/*.json
+gen: ## regenerate Go/TS/CSS from design/*.json and internal/proto, and sqlc queries
 	go run ./cmd/gen
+	sqlc generate
 
 .PHONY: gen-check
 gen-check: ## fail if generated files are stale
 	go run ./cmd/gen -check
+	sqlc diff
 
 .PHONY: web
 web: ## build the web client into web/dist (embedded by the binary)
@@ -47,6 +49,14 @@ e2e: web ## end-to-end tests against the real binary
 lint: ## Go and web linters
 	go tool golangci-lint run ./...
 	cd web && pnpm lint && pnpm typecheck
+
+.PHONY: sim
+sim: ## play 100k simulated matches and check every invariant
+	go run ./cmd/simulate -n 100000 -seed 1
+
+.PHONY: db
+db: ## start a local Postgres for development and store tests (port 55432)
+	docker run -d --name battlesship-pg -e POSTGRES_PASSWORD=pg -e POSTGRES_DB=battlesship -p 55432:5432 postgres:17-alpine
 
 .PHONY: botbench
 botbench: ## measure the bots and rewrite docs/bots.md

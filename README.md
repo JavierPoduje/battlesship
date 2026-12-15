@@ -41,7 +41,10 @@ All screens are mocked at 80×24 in [`design/screens.md`](design/screens.md).
 
 ## Run it locally
 
-Requirements: Go (the toolchain in `go.mod` downloads itself), Node 24, pnpm.
+Requirements: Go (the toolchain in `go.mod` downloads itself), Node 24, pnpm,
+and `sqlc` for `make gen`. Without `DATABASE_URL` the server keeps matches in
+memory; `make db` starts a local Postgres (set
+`DATABASE_URL=postgres://postgres:pg@localhost:55432/battlesship?sslmode=disable`).
 
 ```sh
 make setup        # web dependencies + Playwright's Chromium
@@ -57,8 +60,18 @@ make ssh          # in another terminal
 
 ```
 cmd/battlesship   the server: SSH + HTTP + embedded web client
-cmd/gen           design/*.json → Go, TypeScript, CSS
+cmd/gen           design/*.json and internal/proto → Go, TypeScript, CSS
+cmd/botbench      measures the bots → docs/bots.md
+cmd/simulate      100k chaos matches, invariants checked after every step
 design/           tokens, copy, screen mocks, cross-language fixtures
+internal/game     rules: board, fleet, shots, Classic/Salvo, commitments
+internal/rating   Glicko-2
+internal/clock    real/fake clocks, the chess clock
+internal/bot      Dinghy, Sonar, Kraken, and the bot client
+internal/proto    every client↔server message (source of the TS types)
+internal/match    one match: event fold, rules engine, redaction, actor
+internal/hub      sessions, matchmaking, rooms, spectators, restore
+internal/store    Postgres (pgx + sqlc + goose) and an in-memory twin
 internal/design   generated tokens for Go
 internal/sshserver Wish server: limits, logging, commands, TUI routing
 internal/server   HTTP: SPA serving, security headers, health
@@ -74,6 +87,11 @@ docs/adr/         architecture decision records
   race detection.
 - Web: Vitest (sonar parity, font coverage) and Playwright against the real
   binary on desktop and mobile.
+- Simulation: `make sim` plays 100,000 matches through the real engine and
+  store with disconnects, duplicate commands, stale resumes and server
+  crashes, and checks after every step that no message leaks a hidden ship,
+  that replaying the stored events reproduces the state, and that ratings
+  equal a recomputation from history. CI runs a fixed seed and a random one.
 - CI: generated-file freshness, golangci-lint, govulncheck, Biome, `tsc`, the
   Docker image build. Web dependencies must be at least 24 hours old
   (`web/pnpm-workspace.yaml`).

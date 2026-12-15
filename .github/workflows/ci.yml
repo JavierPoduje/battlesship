@@ -16,17 +16,31 @@ jobs:
   go:
     name: go · gen, lint, test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: pg
+          POSTGRES_DB: battlesship
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - uses: sqlc-dev/setup-sqlc@v4
+        with:
+          sqlc-version: "1.30.0"
       - name: Generated files are up to date
         run: make gen-check
       - name: Lint
         run: go tool golangci-lint run ./...
-      - name: Test (race)
+      - name: Test (race, with Postgres)
         run: go test -race -count=1 ./...
+        env:
+          TEST_DATABASE_URL: postgres://postgres:pg@localhost:5432/battlesship?sslmode=disable
       - name: Vulnerabilities
         run: go tool govulncheck ./...
 
@@ -56,6 +70,19 @@ jobs:
           name: web-dist
           path: web/dist
           retention-days: 3
+
+  simulate:
+    name: simulate · 100k matches, fixed + random seed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Fixed seed
+        run: go run ./cmd/simulate -n 100000 -seed 1
+      - name: Random seed (printed; replay with -seed)
+        run: go run ./cmd/simulate -n 20000
 
   e2e:
     name: e2e · real binary, desktop + mobile
