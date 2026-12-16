@@ -436,7 +436,7 @@ func (copyTable) HelpMouse() string {
 
 // HelpSalvo is "help.salvo".
 func (copyTable) HelpSalvo() string {
-	return "Salvo: one shot per ship you still have afloat, all fired at once. Lose ships, lose shots."
+	return "Salvo: one shot per ship afloat."
 }
 
 // HelpTitle is "help.title".

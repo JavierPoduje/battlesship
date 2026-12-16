@@ -169,7 +169,7 @@ export const copy = {
   helpKeyRotate: "rotate · resign",
   helpKeysTitle: "KEYS",
   helpMouse: "Mouse works too: click to fire.",
-  helpSalvo: "Salvo: one shot per ship you still have afloat, all fired at once. Lose ships, lose shots.",
+  helpSalvo: "Salvo: one shot per ship afloat.",
   helpTitle: "HOW TO PLAY",
   keysAim: "aim",
   keysAuto: "auto-place",
