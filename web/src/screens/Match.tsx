@@ -164,11 +164,21 @@ export function Match({ m, onLeave }: { m: MatchView; onLeave: () => void }) {
 			};
 		};
 
-	const title = (p: P) => {
+	const titleText = (p: P) => {
 		if (me < 0) return copy.boardNamed({ name: m.s.seats[p].label });
 		if (p === me) return copy.boardYours;
 		return m.s.phase === "finished" ? copy.boardTheirs : copy.boardEnemy;
 	};
+	// A spectator sees whose board is whose, the name in the brand colour.
+	const title = (p: P) =>
+		me < 0 ? (
+			<>
+				<span className={styles.name}>{m.s.seats[p].label}</span>
+				{copy.boardNamed({ name: "" })}
+			</>
+		) : (
+			titleText(p)
+		);
 
 	let line = m.msg;
 	if (confirmResign) line = "Resign this game? y yes · n no";
@@ -177,9 +187,9 @@ export function Match({ m, onLeave }: { m: MatchView; onLeave: () => void }) {
 	else if (!line && m.s.phase === "placement") line = submitted ? copy.placementReady : copy.placementHint;
 
 	const ownBoard = (
-		<Panel title={title(mine(m))} className={styles.boardPanel}>
+		<Panel title={title(mine(m))} label={titleText(mine(m))} className={styles.boardPanel}>
 			<Board
-				label={title(mine(m))}
+				label={titleText(mine(m))}
 				look={look(mine(m))}
 				cursor={canPlace ? cursor : undefined}
 				onCursor={canPlace ? setCursor : undefined}
@@ -228,10 +238,11 @@ export function Match({ m, onLeave }: { m: MatchView; onLeave: () => void }) {
 						{ownBoard}
 						<Panel
 							title={title(opp(m))}
+							label={titleText(opp(m))}
 							className={turn ? `${styles.boardPanel} ${styles.target}` : styles.boardPanel}
 						>
 							<Board
-								label={title(opp(m))}
+								label={titleText(opp(m))}
 								look={look(opp(m))}
 								cursor={turn ? aim : undefined}
 								onCursor={turn ? setAim : undefined}
@@ -258,10 +269,14 @@ export function Match({ m, onLeave }: { m: MatchView; onLeave: () => void }) {
 					</>
 				)}
 			</p>
-			<p className={styles.muted} aria-live="polite">
-				{emoteLine(m, now)}
-				{heatBoard(m) !== undefined && !emoteLine(m, now) && copy.liveHeat}
-			</p>
+			{emoteLine(m, now) && (
+				<p className={styles.muted} aria-live="polite">
+					{emoteLine(m, now)}
+				</p>
+			)}
+			{heatBoard(m) !== undefined && m.s.phase !== "finished" && (
+				<p className={styles.legend}>{copy.liveHeat({ name: m.s.seats[heatBoard(m) ?? 0].label })}</p>
+			)}
 			{me >= 0 && <Emotes />}
 			{m.s.phase === "finished" && (
 				<p className={styles.muted}>
@@ -335,16 +350,21 @@ function SidePanel({
 }) {
 	const sunk = new Set(m.sunk[opp(m)].map((s) => s.kind));
 	return (
-		<Panel title={copy.boardTheirFleet} className={styles.side}>
+		<Panel title={copy.matchPlayers} className={styles.side}>
 			<ul className={styles.players}>
 				{[mine(m), opp(m)].map((p) => {
 					const ms = left(m, p, now);
 					const tone = m.s.clock.running === p ? (ms < 10_000 ? "low" : "running") : "idle";
 					const seat = m.s.seats[p];
 					return (
-						<li key={p}>
-							<span className={styles.pointer}>{m.s.turn === p ? g.pointer : " "}</span>{" "}
-							<span>{seat.label}</span>{" "}
+						<li key={p} data-turn={(m.s.phase === "battle" && m.s.turn === p) || undefined}>
+							<span className={styles.pointer} aria-hidden="true">
+								{m.s.turn === p ? g.pointer : " "}
+							</span>
+							<span>
+								{seat.label}
+								{p === m.s.you ? " (you)" : ""}
+							</span>
 							{!m.s.online[p] && seat.client !== "bot" && <span className={styles.muted}>(away)</span>}{" "}
 							<span className={styles.muted}>{seat.rating ?? ""}</span>
 							<span className={styles.clock} data-tone={tone}>
@@ -355,6 +375,9 @@ function SidePanel({
 				})}
 			</ul>
 			{m.s.viewers > 0 && <p className={styles.muted}>{copy.matchWatching({ count: m.s.viewers })}</p>}
+			<p className={styles.muted}>
+				{m.s.you < 0 ? copy.boardNamedFleet({ name: m.s.seats[opp(m)].label }) : copy.boardTheirFleet}
+			</p>
 			<ul className={styles.fleet}>
 				{KINDS.map((k) => (
 					<li key={k} data-sunk={sunk.has(k) || undefined}>

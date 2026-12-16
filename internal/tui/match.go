@@ -708,6 +708,8 @@ func (m *matchView) withLines(t Theme, w int, canvas block, now time.Time) block
 	}
 	if m.s.Phase == "finished" {
 		out = "  " + t.Fg(design.Mist).Render(design.Copy.EndReplay(m.s.Match))
+	} else if p := m.heatBoard(); p >= 0 {
+		return below(canvas, text(w, out, "  "+t.Fg(design.Mist).Render(design.Copy.LiveHeatShort(m.s.Seats[p].Label))))
 	}
 	return below(canvas, text(w, out))
 }

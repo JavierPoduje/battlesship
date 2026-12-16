@@ -180,7 +180,7 @@ func (a *App) recordKey(k string) tea.Cmd {
 
 func (a *App) topView(w int) block {
 	t := a.theme
-	title := design.Copy.TopTitle(strings.ToUpper(a.rec.pool))
+	title := design.Copy.TopTitle(strings.ToUpper(a.rec.pool[:1]) + a.rec.pool[1:])
 	lb := a.rec.top
 	if lb == nil {
 		return indent(2, t.panel(title, []string{"", " " + t.Fg(design.Mist).Render("…"), ""}, w-4))
@@ -202,6 +202,7 @@ func (a *App) topView(w int) block {
 			lines = append(lines, " "+t.Fg(design.Foam).Render(row))
 		}
 	}
+	lines = append(lines, "", " "+t.Fg(design.Mist).Render(design.Copy.TopPools()))
 	return indent(2, t.panel(title, lines, w-4))
 }
 
@@ -241,7 +242,7 @@ func (a *App) profileView(w int) block {
 	} else {
 		stats = append(stats, " "+t.Fg(design.Mist).Render(design.Copy.ProfileNoGames()))
 	}
-	head := t.panel(strings.ToUpper(p.Handle), stats, leftW)
+	head := t.panel(p.Handle, stats, leftW)
 	heat := beside(1,
 		t.panel(design.Copy.ProfileFirstShots(), t.heatLines(p.FirstShots, design.Flare), 23),
 		t.panel(design.Copy.ProfilePlacement(), t.heatLines(p.Placement, design.Sonar), 23))

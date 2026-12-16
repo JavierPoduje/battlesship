@@ -28,7 +28,7 @@ export function LiveGames({ games }: { games: LiveGame[] }) {
 						search={{ watch: x.match }}
 						aria-label={`${copy.liveWatch} ${x.seats[0].label} vs ${x.seats[1].label}`}
 					>
-						{g.pointer} {copy.liveWatch}
+						{copy.liveWatch}
 					</Link>
 				</li>
 			))}

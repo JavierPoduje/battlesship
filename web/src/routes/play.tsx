@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Header } from "../components/Header";
 import { LiveGames, Ticker } from "../components/Live";
@@ -100,6 +100,7 @@ function Menu({ st }: { st: State }) {
 						<>
 							<button
 								type="button"
+								className={styles.primary}
 								onClick={() => conn.send({ t: "queue.join", d: { mode, tc, ranked: false } })}
 							>
 								{copy.menuQuickPlay}
@@ -178,28 +179,32 @@ function Menu({ st }: { st: State }) {
 						</button>
 					)}
 				</nav>
-				<fieldset className={styles.settings}>
-					<legend className={styles.muted}>{copy.menuSettings({ mode, tc })}</legend>
-					<button
-						type="button"
-						aria-pressed={mode === "salvo"}
-						onClick={() => setMode(mode === "classic" ? "salvo" : "classic")}
-					>
-						<kbd>tab</kbd> {copy.keysMode}: {mode}
-					</button>
-					<button
-						type="button"
-						aria-pressed={tc === "5+3"}
-						onClick={() => setTc(tc === "2+1" ? "5+3" : "2+1")}
-					>
-						<kbd>t</kbd> {copy.keysClock}: {tc}
-					</button>
+				<fieldset className={styles.settings} aria-label={copy.menuSettings({ mode, tc })}>
+					<div className={styles.choice}>
+						<span>{copy.menuMode}</span>
+						<div className={styles.seg}>
+							{(["classic", "salvo"] as const).map((x) => (
+								<button key={x} type="button" aria-pressed={mode === x} onClick={() => setMode(x)}>
+									{x === "classic" ? "Classic" : "Salvo"}
+								</button>
+							))}
+						</div>
+					</div>
+					<div className={styles.choice}>
+						<span>{copy.menuClock}</span>
+						<div className={styles.seg}>
+							{(["2+1", "5+3"] as const).map((x) => (
+								<button key={x} type="button" aria-pressed={tc === x} onClick={() => setTc(x)}>
+									{x}
+								</button>
+							))}
+						</div>
+					</div>
+					<p className={styles.help}>
+						{mode === "classic" ? copy.menuModeClassic : copy.menuModeSalvo}{" "}
+						{copy.menuClockHelp({ tc, min: tc.split("+")[0] ?? "", inc: tc.split("+")[1] ?? "" })}
+					</p>
 				</fieldset>
-				<p className={styles.muted}>
-					{mode === "classic" ? copy.menuModeClassic : copy.menuModeSalvo}
-					<br />
-					{copy.menuClockHelp({ tc, min: tc.split("+")[0] ?? "", inc: tc.split("+")[1] ?? "" })}
-				</p>
 			</Panel>
 			<Panel title={copy.menuAtSea} className={styles.side}>
 				<p>
@@ -219,6 +224,12 @@ function Menu({ st }: { st: State }) {
 				</p>
 				<p className={styles.muted}>
 					{copy.menuYou}: {st.me?.label ?? "…"}
+					{st.me?.guest && (
+						<>
+							{" · "}
+							<Link to="/signin">create an account</Link>
+						</>
+					)}
 				</p>
 			</Panel>
 			<Panel title={copy.liveTitle} className={styles.side}>

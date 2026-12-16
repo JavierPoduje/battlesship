@@ -4,36 +4,54 @@
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 2lh;
-	padding: 3lh 2ch;
+	gap: 2.25rem;
+	padding: 4rem 1.5rem 2rem;
 	text-align: center;
+}
+
+/* Words and the two ways in on the left, the live sea on the right. */
+.hero {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 3rem;
+	width: min(100%, 64rem);
 }
 
 .header {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: center;
-	gap: 0 2ch;
+	flex-direction: column;
+	align-items: start;
+	gap: 1.25rem;
+	text-align: left;
+}
+
+@media (max-width: 860px) {
+	.hero {
+		grid-template-columns: 1fr;
+		justify-items: center;
+	}
+	.header {
+		align-items: center;
+		text-align: center;
+	}
+	.ways {
+		justify-content: center;
+	}
 }
 
 .wordmark {
 	margin: 0;
-	font-family: var(--font-display);
-	font-weight: 400;
-	font-size: clamp(1.75rem, 5vw, 2.75rem);
-	letter-spacing: 0.02em;
-	color: var(--color-sonar);
-}
-
-.mark {
-	/* The mark is not in Departure Mono; draw it in the grid font. */
-	font-family: var(--font-mono);
+	font-size: clamp(2.25rem, 7vw, 3.75rem);
+	line-height: 1.1;
 }
 
 .tagline {
 	margin: 0;
+	max-width: 24rem;
 	color: var(--color-mist);
+	font-size: 1.125rem;
+	line-height: 1.5;
 }
 
 .board {
@@ -63,23 +81,31 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	justify-content: center;
-	gap: 1lh 3ch;
+	gap: 0.75rem 1rem;
 }
 
 .play {
 	color: var(--color-abyss);
 	background: var(--color-sonar);
-	padding: 0.35lh 2ch;
+	padding: 0.75rem 1.75rem;
+	border-radius: 0.5rem;
 	text-decoration: none;
-	font-weight: 700;
+	font-weight: 600;
+	font-size: 1.0625rem;
+}
+
+.or {
+	color: var(--color-mist);
+	font-size: 0.875rem;
 }
 .play:hover {
 	background: var(--color-foam);
 }
 
 .caption {
-	margin: 0.5lh 0 0;
+	margin: 0.4rem 0 0;
+	max-width: 24rem;
+	margin-inline: auto;
 	color: var(--color-mist);
 	font-size: 0.8125rem;
 	text-align: center;
@@ -89,11 +115,15 @@
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: center;
-	gap: 1lh 2ch;
+	gap: 1.75rem 1.5rem;
 	text-align: left;
-	width: min(100%, 96ch);
+	width: min(100%, 60rem);
 }
 
 .live > * {
-	flex: 1 1 40ch;
+	flex: 1 1 22rem;
+}
+
+.footer a {
+	color: var(--color-mist);
 }
