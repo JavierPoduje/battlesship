@@ -8,8 +8,11 @@ import { api, useMe, useSignedIn } from "../lib/api";
 import styles from "../screens/screens.module.css";
 
 export const Route = createFileRoute("/signin")({
-	validateSearch: (s: Record<string, unknown>): { error?: string | undefined } => ({
+	validateSearch: (
+		s: Record<string, unknown>,
+	): { error?: string | undefined; why?: "ranked" | undefined } => ({
 		error: typeof s.error === "string" ? s.error.slice(0, 40) : undefined,
+		why: s.why === "ranked" ? "ranked" : undefined,
 	}),
 	component: SignIn,
 });
@@ -59,31 +62,38 @@ export function TerminalCode({ onDone, adding }: { onDone: () => void; adding?: 
 function SignIn() {
 	const me = useMe();
 	const nav = useNavigate();
-	const { error } = Route.useSearch();
+	const { error, why } = Route.useSearch();
 	useEffect(() => {
 		if (me.data?.account) void nav({ to: "/play" });
 	}, [me.data, nav]);
 	return (
 		<main className={styles.screen}>
 			<Header />
+			{why === "ranked" && <p>{copy.menuRankedSignIn}</p>}
 			<div className={styles.menu}>
-				<Panel title="SIGN IN WITH YOUR TERMINAL" className={styles.card}>
+				{me.data?.github && (
+					<Panel title="SIGN IN OR CREATE AN ACCOUNT" className={styles.card}>
+						<p>
+							<a className={styles.button} href="/auth/github">
+								Continue with GitHub
+							</a>
+						</p>
+						<p className={styles.muted}>
+							New here? This creates your account. We only read your GitHub username and public SSH keys: no
+							email, no password.
+						</p>
+					</Panel>
+				)}
+				<Panel
+					title={me.data?.github ? "OR USE YOUR TERMINAL" : "SIGN IN WITH YOUR TERMINAL"}
+					className={styles.card}
+				>
 					<TerminalCode onDone={() => void nav({ to: "/play" })} />
 					<p className={styles.muted}>
-						No callsign yet? Run <code className={styles.command}>{copy.appSshCommand}</code> and press{" "}
+						No account yet? Run <code className={styles.command}>{copy.appSshCommand}</code> and press{" "}
 						<kbd>c</kbd>.
 					</p>
 				</Panel>
-				{me.data?.github && (
-					<Panel title="OR" className={styles.card}>
-						<p>
-							<a className={styles.button} href="/auth/github">
-								Sign in with GitHub
-							</a>
-						</p>
-						<p className={styles.muted}>Your GitHub SSH keys can then sign you in from the terminal too.</p>
-					</Panel>
-				)}
 			</div>
 			{error && (
 				<p className={styles.error} role="alert">

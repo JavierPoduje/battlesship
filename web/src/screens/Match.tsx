@@ -203,6 +203,11 @@ export function Match({ m, onLeave }: { m: MatchView; onLeave: () => void }) {
 					</span>
 				) : null}
 			</p>
+			{m.s.phase === "battle" && me >= 0 && (
+				<p className={styles.turn} data-yours={turn || undefined} aria-live="polite">
+					{turn ? copy.turnBannerYours : copy.turnBannerTheirs({ name: m.s.seats[opp(m)].label })}
+				</p>
+			)}
 			<div className={styles.boards}>
 				{m.s.phase === "placement" ? (
 					<>
@@ -221,7 +226,10 @@ export function Match({ m, onLeave }: { m: MatchView; onLeave: () => void }) {
 				) : (
 					<>
 						{ownBoard}
-						<Panel title={title(opp(m))} className={styles.boardPanel}>
+						<Panel
+							title={title(opp(m))}
+							className={turn ? `${styles.boardPanel} ${styles.target}` : styles.boardPanel}
+						>
 							<Board
 								label={title(opp(m))}
 								look={look(opp(m))}

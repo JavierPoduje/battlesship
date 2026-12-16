@@ -169,6 +169,9 @@ SELECT match_id, payload FROM match_events WHERE match_id = ANY(sqlc.arg(ids)::t
 -- name: IsAdmin :one
 SELECT is_admin FROM accounts WHERE id = $1 AND deleted_at IS NULL AND banned_at IS NULL;
 
+-- name: MakeAdmin :execrows
+UPDATE accounts SET is_admin = true WHERE handle = $1 AND deleted_at IS NULL;
+
 -- name: SetBanned :one
 UPDATE accounts SET banned_at = CASE WHEN sqlc.arg(banned)::bool THEN now() END
 WHERE handle = $1 AND deleted_at IS NULL

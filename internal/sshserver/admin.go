@@ -37,14 +37,14 @@ const maxReason = 280
 func (s *Server) signedIn(sess ssh.Session) (string, error) {
 	key := sess.PublicKey()
 	if key == nil || s.cfg.Accounts == nil {
-		return "", errors.New("sign in first: claim a callsign in the game, with an SSH key")
+		return "", errors.New("create an account first: run ssh battlesship.com and press c")
 	}
 	id, _, ok, err := s.cfg.Accounts.AccountByKey(sess.Context(), gossh.FingerprintSHA256(key))
 	if err != nil {
 		return "", err
 	}
 	if !ok {
-		return "", errors.New("sign in first: claim a callsign in the game, with an SSH key")
+		return "", errors.New("create an account first: run ssh battlesship.com and press c")
 	}
 	return id, nil
 }
@@ -111,7 +111,7 @@ func (s *Server) admin(sess ssh.Session, args []string) error {
 			return err
 		}
 		if sub == "ban" && s.cfg.Hub != nil {
-			s.cfg.Hub.Kick(id, "banned", "this callsign has been banned")
+			s.cfg.Hub.Kick(id, "banned", "this account has been banned")
 		}
 		wish.Println(sess, sub+"ned "+plain(args[2]))
 	case sub == "rename" && len(args) == 4:
