@@ -567,7 +567,7 @@ func (a *App) render() string {
 func (a *App) header(w int, headline string) string {
 	t := a.theme
 	g := t.Set.Glyphs
-	left := " " + t.Fg(design.Sonar).Bold(true).Render(g.Mark+" "+design.Copy.AppName())
+	left := " " + t.wordmark()
 	if headline != "" {
 		left += "   " + t.Fg(design.Mist).Render(headline)
 	}
@@ -593,7 +593,11 @@ func (a *App) menuView(w int) block {
 			lines = append(lines, "   "+t.Fg(design.Foam).Render(it.label))
 		}
 	}
-	lines = append(lines, "", "   "+t.Fg(design.Mist).Render(design.Copy.MenuSettings(a.mode, a.tc)))
+	modeHelp := design.Copy.MenuModeShortClassic()
+	if a.mode == "salvo" {
+		modeHelp = design.Copy.MenuModeShortSalvo()
+	}
+	lines = append(lines, "", "   "+t.Fg(design.Foam).Render(design.Copy.MenuSettings(a.mode, a.tc)), "   "+t.Fg(design.Mist).Render(modeHelp))
 	title := design.Copy.MenuPlay()
 	switch a.screen {
 	case scrBots:

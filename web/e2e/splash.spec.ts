@@ -8,20 +8,20 @@ test("splash shows the brand, the exhibition, the live list and the ssh command"
 	await page.goto("/");
 	await expect(page.getByRole("heading", { level: 1 })).toContainText("battlesship");
 	// The hero is the exhibition, Kraken vs Sonar, shaded with Kraken's odds.
-	const show = page.getByRole("region", { name: /EXHIBITION/ });
+	const show = page.getByRole("region", { name: /exhibition/i });
 	await expect(show).toBeVisible({ timeout: 10_000 });
 	await expect(show.locator("td[style]").first()).toBeAttached({ timeout: 30_000 });
-	await expect(page.getByRole("region", { name: "LIVE GAMES", exact: true })).toContainText("kraken");
-	await expect(page.getByRole("region", { name: "RESULTS", exact: true })).toBeVisible();
+	await expect(page.getByRole("region", { name: "Playing now", exact: true })).toContainText("kraken");
+	await expect(page.getByRole("region", { name: "Just finished", exact: true })).toBeVisible();
 	await expect(page.getByRole("button", { name: /ssh battlesship\.com/ })).toBeVisible();
 
 	// Fonts are self-hosted and must actually load (a CSP or path mistake
 	// would silently fall back to a system font and break the grid).
 	const loaded = await page.evaluate(async () => {
 		await document.fonts.ready;
-		return ["JetBrains Mono", "Departure Mono"].map((f) => document.fonts.check(`16px "${f}"`));
+		return ["JetBrains Mono"].map((f) => document.fonts.check(`16px "${f}"`));
 	});
-	expect(loaded).toEqual([true, true]);
+	expect(loaded).toEqual([true]);
 
 	await page.screenshot({ path: `test-results/splash-${test.info().project.name}.png`, fullPage: true });
 	expect(errors).toEqual([]);

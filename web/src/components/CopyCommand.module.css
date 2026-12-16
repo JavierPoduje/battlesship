@@ -1,10 +1,12 @@
 .command {
 	display: inline-flex;
-	gap: 1ch;
+	gap: 0.75rem;
+	font-family: var(--font-mono);
+	font-size: 0.9375rem;
 	align-items: baseline;
-	padding: 0.5lh 2ch;
+	padding: 0.75rem 1rem;
 	border: 1px solid var(--color-grid);
-	border-radius: 0.6em;
+	border-radius: 0.5rem;
 	background: var(--color-hull);
 	cursor: pointer;
 	transition:
@@ -25,7 +27,7 @@
 }
 
 .action {
-	min-width: 8ch;
+	min-width: 7ch;
 	text-align: left;
 	color: var(--color-sonar);
 }

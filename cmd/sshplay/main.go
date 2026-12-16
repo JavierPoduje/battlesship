@@ -265,11 +265,11 @@ func play(addr string, signer gossh.Signer, join, botName string, timeout time.D
 			press(down)
 		}
 	}
-	if err := out.wait("YOUR FLEET", 15*time.Second); err != nil {
+	if err := out.wait("Your fleet", 15*time.Second); err != nil {
 		return "", err
 	}
 	press("a")
-	if err := out.wait("ENEMY WATERS", time.Minute); err != nil {
+	if err := out.wait("Enemy waters", time.Minute); err != nil {
 		return "", err
 	}
 
@@ -296,7 +296,7 @@ func play(addr string, signer gossh.Signer, join, botName string, timeout time.D
 		}
 	}
 	time.Sleep(200 * time.Millisecond)
-	for _, o := range []string{"VICTORY", "DEFEAT"} {
+	for _, o := range []string{"Victory", "Defeat"} {
 		if out.has(o) {
 			return strings.ToLower(o), nil
 		}

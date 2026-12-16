@@ -9,13 +9,19 @@ export function Panel({
 	title,
 	children,
 	className,
+	label,
 }: {
-	title: string;
+	title: ReactNode;
+	/** The accessible name, when the title is not plain text. */
+	label?: string | undefined;
 	children: ReactNode;
 	className?: string | undefined;
 }) {
 	return (
-		<section className={className ? `${styles.panel} ${className}` : styles.panel} aria-label={title}>
+		<section
+			className={className ? `${styles.panel} ${className}` : styles.panel}
+			aria-label={label ?? (typeof title === "string" ? title : undefined)}
+		>
 			<h2 className={styles.title}>{title}</h2>
 			{children}
 		</section>

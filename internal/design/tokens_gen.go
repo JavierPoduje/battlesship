@@ -19,7 +19,7 @@ var (
 	// Hull Panels.
 	Hull = Color{Name: "hull", Hex: "#111A2E", ANSI16: 0}
 	// Mist Secondary text, hints.
-	Mist = Color{Name: "mist", Hex: "#6B7A99", ANSI16: 8}
+	Mist = Color{Name: "mist", Hex: "#7D8CAB", ANSI16: 8}
 	// Sonar Brand accent, cursor, your turn.
 	Sonar = Color{Name: "sonar", Hex: "#5EF2C2", ANSI16: 14}
 	// Spray Miss.
@@ -176,12 +176,12 @@ func (copyTable) AppSshCommand() string {
 
 // AppTagline is "app.tagline".
 func (copyTable) AppTagline() string {
-	return "Naval warfare for terminals and browsers."
+	return "Naval battle for two. Play in your browser or your terminal."
 }
 
 // BoardEnemy is "board.enemy".
 func (copyTable) BoardEnemy() string {
-	return "ENEMY WATERS"
+	return "Enemy waters"
 }
 
 // BoardNamed is "board.named".
@@ -189,24 +189,29 @@ func (copyTable) BoardNamed(name string) string {
 	return name + "'s waters"
 }
 
+// BoardNamedFleet is "board.namedFleet".
+func (copyTable) BoardNamedFleet(name string) string {
+	return name + "'s fleet"
+}
+
 // BoardTheirFleet is "board.theirFleet".
 func (copyTable) BoardTheirFleet() string {
-	return "THEIR FLEET"
+	return "Their fleet"
 }
 
 // BoardTheirs is "board.theirs".
 func (copyTable) BoardTheirs() string {
-	return "THEIR WATERS"
+	return "Their waters"
 }
 
 // BoardYourFleet is "board.yourFleet".
 func (copyTable) BoardYourFleet() string {
-	return "YOUR FLEET"
+	return "Your fleet"
 }
 
 // BoardYours is "board.yours".
 func (copyTable) BoardYours() string {
-	return "YOUR WATERS"
+	return "Your waters"
 }
 
 // ClaimDone is "claim.done".
@@ -241,7 +246,7 @@ func (copyTable) ClaimRules() string {
 
 // ClaimTitle is "claim.title".
 func (copyTable) ClaimTitle() string {
-	return "CREATE AN ACCOUNT"
+	return "Create an account"
 }
 
 // ConnContinuedTerminal is "conn.continuedTerminal".
@@ -316,7 +321,7 @@ func (copyTable) EndAccuracy() string {
 
 // EndDefeat is "end.defeat".
 func (copyTable) EndDefeat() string {
-	return "DEFEAT"
+	return "Defeat"
 }
 
 // EndLoss is "end.loss".
@@ -326,7 +331,7 @@ func (copyTable) EndLoss() string {
 
 // EndOver is "end.over".
 func (copyTable) EndOver() string {
-	return "GAME OVER"
+	return "Game over"
 }
 
 // EndReasonAbandon is "end.reasonAbandon".
@@ -376,7 +381,7 @@ func (copyTable) EndVerifyFailed() string {
 
 // EndVictory is "end.victory".
 func (copyTable) EndVictory() string {
-	return "VICTORY"
+	return "Victory"
 }
 
 // EndWin is "end.win".
@@ -426,7 +431,7 @@ func (copyTable) HelpKeyRotate() string {
 
 // HelpKeysTitle is "help.keysTitle".
 func (copyTable) HelpKeysTitle() string {
-	return "KEYS"
+	return "Keys"
 }
 
 // HelpMouse is "help.mouse".
@@ -441,7 +446,7 @@ func (copyTable) HelpSalvo() string {
 
 // HelpTitle is "help.title".
 func (copyTable) HelpTitle() string {
-	return "HOW TO PLAY"
+	return "How to play"
 }
 
 // KeysAim is "keys.aim".
@@ -466,7 +471,7 @@ func (copyTable) KeysBrowser() string {
 
 // KeysClaim is "keys.claim".
 func (copyTable) KeysClaim() string {
-	return "claim"
+	return "create account"
 }
 
 // KeysClock is "keys.clock".
@@ -591,12 +596,17 @@ func (copyTable) LiveExhibitionBetween() string {
 
 // LiveExhibitionTitle is "live.exhibitionTitle".
 func (copyTable) LiveExhibitionTitle() string {
-	return "LIVE EXHIBITION"
+	return "Live exhibition"
 }
 
 // LiveHeat is "live.heat".
-func (copyTable) LiveHeat() string {
-	return "shading: where Kraken thinks ships are"
+func (copyTable) LiveHeat(name string) string {
+	return "Green glow: where Kraken thinks " + name + "'s ships are. Brighter means more likely."
+}
+
+// LiveHeatShort is "live.heatShort".
+func (copyTable) LiveHeatShort(name string) string {
+	return "green: Kraken's guess at " + name + "'s ships"
 }
 
 // LiveNone is "live.none".
@@ -606,7 +616,7 @@ func (copyTable) LiveNone() string {
 
 // LiveTitle is "live.title".
 func (copyTable) LiveTitle() string {
-	return "LIVE GAMES"
+	return "Playing now"
 }
 
 // LiveViewers is "live.viewers".
@@ -622,6 +632,11 @@ func (copyTable) LiveWatch() string {
 // MatchCasual is "match.casual".
 func (copyTable) MatchCasual() string {
 	return "casual"
+}
+
+// MatchPlayers is "match.players".
+func (copyTable) MatchPlayers() string {
+	return "Players"
 }
 
 // MatchRated is "match.rated".
@@ -651,7 +666,7 @@ func (copyTable) MatchWatching(count string) string {
 
 // MenuAtSea is "menu.atSea".
 func (copyTable) MenuAtSea() string {
-	return "AT SEA NOW"
+	return "At sea now"
 }
 
 // MenuBotDinghy is "menu.botDinghy".
@@ -676,7 +691,12 @@ func (copyTable) MenuBrowserTwin() string {
 
 // MenuChooseBot is "menu.chooseBot".
 func (copyTable) MenuChooseBot() string {
-	return "PLAY A BOT"
+	return "Play a bot"
+}
+
+// MenuClock is "menu.clock".
+func (copyTable) MenuClock() string {
+	return "Clock"
 }
 
 // MenuClockHelp is "menu.clockHelp".
@@ -699,6 +719,11 @@ func (copyTable) MenuLeaderboard() string {
 	return "Leaderboard"
 }
 
+// MenuMode is "menu.mode".
+func (copyTable) MenuMode() string {
+	return "Mode"
+}
+
 // MenuModeClassic is "menu.modeClassic".
 func (copyTable) MenuModeClassic() string {
 	return "Classic: one shot per turn."
@@ -709,9 +734,19 @@ func (copyTable) MenuModeSalvo() string {
 	return "Salvo: one shot per ship you still have afloat, fired together."
 }
 
+// MenuModeShortClassic is "menu.modeShortClassic".
+func (copyTable) MenuModeShortClassic() string {
+	return "one shot per turn"
+}
+
+// MenuModeShortSalvo is "menu.modeShortSalvo".
+func (copyTable) MenuModeShortSalvo() string {
+	return "a shot per ship afloat"
+}
+
 // MenuPlay is "menu.play".
 func (copyTable) MenuPlay() string {
-	return "PLAY"
+	return "Play"
 }
 
 // MenuProfile is "menu.profile".
@@ -766,7 +801,7 @@ func (copyTable) MenuWatch() string {
 
 // MenuYou is "menu.you".
 func (copyTable) MenuYou() string {
-	return "YOU"
+	return "You"
 }
 
 // OpenExpires is "open.expires".
@@ -781,7 +816,7 @@ func (copyTable) OpenScan(name string) string {
 
 // OpenTitle is "open.title".
 func (copyTable) OpenTitle() string {
-	return "OPEN IN BROWSER"
+	return "Open in browser"
 }
 
 // PlacementDeployBy is "placement.deployBy".
@@ -801,7 +836,7 @@ func (copyTable) PlacementDeploying() string {
 
 // PlacementEnemy is "placement.enemy".
 func (copyTable) PlacementEnemy() string {
-	return "ENEMY"
+	return "Enemy"
 }
 
 // PlacementHint is "placement.hint".
@@ -841,7 +876,7 @@ func (copyTable) PresenceTerminalShare(percent string) string {
 
 // ProfileFirstShots is "profile.firstShots".
 func (copyTable) ProfileFirstShots() string {
-	return "FIRST SHOTS"
+	return "First shots"
 }
 
 // ProfileGames is "profile.games".
@@ -861,12 +896,12 @@ func (copyTable) ProfileNotFound(name string) string {
 
 // ProfilePlacement is "profile.placement".
 func (copyTable) ProfilePlacement() string {
-	return "FLEET PLACEMENT"
+	return "Fleet placement"
 }
 
 // ProfileRecent is "profile.recent".
 func (copyTable) ProfileRecent() string {
-	return "RECENT GAMES"
+	return "Recent games"
 }
 
 // ProfileUnrated is "profile.unrated".
@@ -891,12 +926,12 @@ func (copyTable) QueueElapsed() string {
 
 // QueueQuick is "queue.quick".
 func (copyTable) QueueQuick() string {
-	return "QUICK PLAY"
+	return "Quick play"
 }
 
 // QueueRanked is "queue.ranked".
 func (copyTable) QueueRanked() string {
-	return "RANKED"
+	return "Ranked"
 }
 
 // QueueSearching is "queue.searching".
@@ -921,7 +956,7 @@ func (copyTable) ReplayStep(n string, total string) string {
 
 // ReplayTitle is "replay.title".
 func (copyTable) ReplayTitle() string {
-	return "REPLAY"
+	return "Replay"
 }
 
 // RoomCodeLabel is "room.codeLabel".
@@ -931,7 +966,7 @@ func (copyTable) RoomCodeLabel() string {
 
 // RoomJoinTitle is "room.joinTitle".
 func (copyTable) RoomJoinTitle() string {
-	return "JOIN A ROOM"
+	return "Join a room"
 }
 
 // RoomShare is "room.share".
@@ -941,7 +976,7 @@ func (copyTable) RoomShare() string {
 
 // RoomTitle is "room.title".
 func (copyTable) RoomTitle() string {
-	return "PRIVATE ROOM"
+	return "Private room"
 }
 
 // RoomWaiting is "room.waiting".
@@ -1051,7 +1086,7 @@ func (copyTable) StatusSsh() string {
 
 // StatusTitle is "status.title".
 func (copyTable) StatusTitle() string {
-	return "STATUS"
+	return "Status"
 }
 
 // StatusUp is "status.up".
@@ -1076,7 +1111,7 @@ func (copyTable) TickerItem(winner string, loser string, reason string, shots st
 
 // TickerNone is "ticker.none".
 func (copyTable) TickerNone() string {
-	return "No results yet today."
+	return "No games finished yet today."
 }
 
 // TickerShort is "ticker.short".
@@ -1086,7 +1121,7 @@ func (copyTable) TickerShort(winner string, loser string, shots string) string {
 
 // TickerTitle is "ticker.title".
 func (copyTable) TickerTitle() string {
-	return "RESULTS"
+	return "Just finished"
 }
 
 // TopColumns is "top.columns".
@@ -1099,9 +1134,14 @@ func (copyTable) TopEmpty() string {
 	return "Nobody is listed yet: ten rated games and a settled rating put a captain here."
 }
 
+// TopPools is "top.pools".
+func (copyTable) TopPools() string {
+	return "Classic and salvo are separate ladders, each with its own rating."
+}
+
 // TopTitle is "top.title".
 func (copyTable) TopTitle(pool string) string {
-	return "LEADERBOARD · " + pool
+	return "Leaderboard · " + pool
 }
 
 // TurnBannerTheirs is "turn.bannerTheirs".
@@ -1111,7 +1151,7 @@ func (copyTable) TurnBannerTheirs(name string) string {
 
 // TurnBannerYours is "turn.bannerYours".
 func (copyTable) TurnBannerYours() string {
-	return "YOUR TURN · fire at the enemy's waters"
+	return "Your turn · fire at the enemy's waters"
 }
 
 // TurnTheirs is "turn.theirs".

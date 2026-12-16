@@ -39,7 +39,7 @@ function Account() {
 		return (
 			<main className={styles.screen}>
 				<Header />
-				<Panel title="ACCOUNT" className={styles.card}>
+				<Panel title="Account" className={styles.card}>
 					<p>You are not signed in.</p>
 					<div className={styles.actions}>
 						<button type="button" onClick={() => void nav({ to: "/signin" })}>
@@ -63,7 +63,7 @@ function Account() {
 			<Header />
 			{error && (
 				<p className={styles.error} role="alert">
-					{error === "github-linked" ? "That GitHub account belongs to another callsign." : error}
+					{error === "github-linked" ? "That GitHub account belongs to another account." : error}
 				</p>
 			)}
 			{call.error && (
@@ -72,7 +72,7 @@ function Account() {
 				</p>
 			)}
 			<div className={styles.account}>
-				<Panel title="CALLSIGN" className={styles.side}>
+				<Panel title="Name" className={styles.side}>
 					<p className={styles.code}>{p.account.handle}</p>
 					<form
 						className={styles.join}
@@ -82,7 +82,7 @@ function Account() {
 						}}
 					>
 						<label>
-							new callsign
+							new name
 							<input
 								value={handle}
 								onChange={(e) => setHandle(e.target.value)}
@@ -99,7 +99,7 @@ function Account() {
 
 				{offer && <GitHubOffer onDone={() => void nav({ to: "/account", search: {} })} />}
 
-				<Panel title="SSH KEYS" className={styles.side}>
+				<Panel title="SSH keys" className={styles.side}>
 					<ul className={styles.list}>
 						{p.keys.map((k) => (
 							<li key={k.fingerprint}>
@@ -128,7 +128,7 @@ function Account() {
 				</Panel>
 
 				{p.github && (
-					<Panel title="GITHUB" className={styles.side}>
+					<Panel title="GitHub" className={styles.side}>
 						{p.account.githubId ? (
 							<p>Linked. You can sign in with GitHub.</p>
 						) : (
@@ -141,7 +141,7 @@ function Account() {
 					</Panel>
 				)}
 
-				<Panel title="SIGNED-IN BROWSERS" className={styles.side}>
+				<Panel title="Signed-in browsers" className={styles.side}>
 					<ul className={styles.list}>
 						{p.sessions.map((s) => (
 							<li key={s.id}>
@@ -170,7 +170,7 @@ function Account() {
 					</div>
 				</Panel>
 
-				<Panel title="YOUR DATA" className={styles.side}>
+				<Panel title="Your data" className={styles.side}>
 					<p>
 						<a href="/api/v1/export" download>
 							Download everything we store about you (JSON)
@@ -186,7 +186,7 @@ function Account() {
 						}}
 					>
 						<label>
-							type your callsign to delete your account
+							type your name to delete your account
 							<input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
 						</label>
 						<button type="submit" disabled={confirm.toLowerCase() !== p.account.handle.toLowerCase()}>
@@ -217,7 +217,7 @@ function GitHubOffer({ onDone }: { onDone: () => void }) {
 	const fresh = (offer.data ?? []).filter((k) => !k.linked);
 	if (fresh.length === 0) return null;
 	return (
-		<Panel title="FROM GITHUB" className={styles.side}>
+		<Panel title="From GitHub" className={styles.side}>
 			<p>
 				Link {fresh.length === 1 ? "this SSH key" : `these ${fresh.length} SSH keys`}? Then{" "}
 				<code className={styles.command}>{copy.appSshCommand}</code> knows you.

@@ -85,7 +85,7 @@ func plain(s string) string {
 }
 
 func topText(lb proto.Leaderboard) string {
-	lines := []string{design.Copy.TopTitle(strings.ToUpper(lb.Pool)), ""}
+	lines := []string{design.Copy.TopTitle(strings.ToUpper(lb.Pool[:1]) + lb.Pool[1:]), ""}
 	if len(lb.Rows) == 0 {
 		return strings.Join(append(lines, design.Copy.TopEmpty()), "\n")
 	}

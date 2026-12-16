@@ -30,7 +30,7 @@ function OpenFromTerminal() {
 	return (
 		<main className={styles.screen}>
 			<Header />
-			<Panel title="OPEN IN BROWSER" className={styles.card}>
+			<Panel title="Open in browser" className={styles.card}>
 				{peek.isPending && <p className={styles.muted}>…</p>}
 				{peek.error && <p className={styles.error}>{peek.error.message}</p>}
 				{peek.data && (
