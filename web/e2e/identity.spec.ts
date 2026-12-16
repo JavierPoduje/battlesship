@@ -133,7 +133,7 @@ test("sign in with GitHub, then link its SSH keys", async ({ page }) => {
 	await new Promise<void>((ok) => server.listen(githubPort, "127.0.0.1", ok));
 	try {
 		await page.goto("/signin");
-		await page.getByRole("link", { name: "Sign in with GitHub" }).click();
+		await page.getByRole("link", { name: "Continue with GitHub" }).click();
 		await expect(page).toHaveURL(/\/account\?keys=offer/);
 		await expect(page.getByRole("region", { name: "CALLSIGN", exact: true })).toContainText(login);
 		const offer = page.getByRole("region", { name: "FROM GITHUB", exact: true });

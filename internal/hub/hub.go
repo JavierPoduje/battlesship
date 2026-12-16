@@ -227,12 +227,12 @@ func (h *Hub) handle(s *Session, m proto.Message) {
 			return
 		}
 		if m.Ranked && s.ID.Guest {
-			h.fail(s, ref, "account_required", "ranked games need a callsign")
+			h.fail(s, ref, "account_required", "ranked games keep a rating, so they need an account: create one first (press c in the terminal, or sign in on the website)")
 			return
 		}
 		if m.Ranked {
 			if ok, err := h.opt.Store.CanRank(context.Background(), s.ID.ID, h.opt.Clock.Now()); err != nil || !ok {
-				h.fail(s, ref, "account_too_new", "ranked opens a day after you claim your callsign: play quick games until then")
+				h.fail(s, ref, "account_too_new", "ranked opens a day after you create your account: play quick games until then")
 				return
 			}
 		}

@@ -88,7 +88,7 @@ func TestAdminAndReports(t *testing.T) {
 	if out := run(alice, "admin conns"); !strings.Contains(out, `unknown command "admin"`) {
 		t.Fatalf("non-admin saw: %q", out)
 	}
-	if out := run(guest, "report bob rude"); !strings.Contains(out, "sign in first") {
+	if out := run(guest, "report bob rude"); !strings.Contains(out, "create an account first") {
 		t.Fatalf("guest report: %q", out)
 	}
 	if out := run(alice, "report nobody rude"); !strings.Contains(out, "no captain") {
@@ -119,7 +119,7 @@ func TestAdminAndReports(t *testing.T) {
 	if _, _, ok, _ := st.AccountByKey(ctx, gossh.FingerprintSHA256(bob.PublicKey())); ok {
 		t.Fatal("a banned key still signs in")
 	}
-	if out := run(bob, "report alicia revenge"); !strings.Contains(out, "sign in first") {
+	if out := run(bob, "report alicia revenge"); !strings.Contains(out, "create an account first") {
 		t.Fatalf("banned captain reported: %q", out)
 	}
 	if out := run(admin, "admin unban bob"); !strings.Contains(out, "unbanned bob") {

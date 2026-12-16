@@ -29,6 +29,12 @@ test("a guest plays a bot in the browser, resigns, and the fleet verifies", asyn
 	await expect(page.getByRole("button", { name: "Quick play" })).toBeFocused();
 	await axe(page);
 	await shot(page, "menu");
+	await expect(page.getByText("Classic: one shot per turn.")).toBeVisible();
+
+	// A guest's Ranked button explains itself on the sign-in page.
+	await page.getByRole("button", { name: "Ranked" }).click();
+	await expect(page.getByText(/need an account/)).toBeVisible();
+	await page.goBack();
 
 	await page.getByRole("button", { name: "Play a bot" }).click();
 	await page.getByRole("button", { name: /Sonar/ }).click();
@@ -46,6 +52,7 @@ test("a guest plays a bot in the browser, resigns, and the fleet verifies", asyn
 
 	const enemy = page.getByRole("grid", { name: "ENEMY WATERS" });
 	await expect(enemy).toBeVisible({ timeout: 30_000 });
+	await expect(page.getByText(/YOUR TURN|turn · they are aiming/)).toBeVisible();
 	await shot(page, "battle");
 	await axe(page);
 	await page.getByRole("button", { name: /glhf/ }).click();

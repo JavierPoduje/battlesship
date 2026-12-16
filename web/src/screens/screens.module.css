@@ -363,3 +363,22 @@ kbd {
 	color: var(--color-brass);
 	font-variant-numeric: tabular-nums;
 }
+
+/* Whose turn it is, said loudly: the board you fire at lights up. */
+.turn {
+	margin: 0;
+	padding: 0.25lh 1ch;
+	border-left: 0.5ch solid var(--color-grid);
+	color: var(--color-mist);
+}
+
+.turn[data-yours] {
+	border-left-color: var(--color-sonar);
+	color: var(--color-sonar);
+	font-weight: 700;
+}
+
+.target {
+	border-color: var(--color-sonar);
+	box-shadow: 0 0 0 1px var(--color-sonar);
+}
