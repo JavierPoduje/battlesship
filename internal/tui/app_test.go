@@ -339,7 +339,7 @@ func TestClickFiresAtTheCellUnderTheMouse(t *testing.T) {
 		target := game.At(6, 4) // E7
 		x, y := -1, -1
 		for i, l := range lines {
-			if idx := strings.Index(l, "ENEMY WATERS"); idx >= 0 {
+			if idx := strings.Index(l, "Enemy waters"); idx >= 0 {
 				rowLine := lines[i+2+6*a.geom.rowH]
 				panelX := ansi.StringWidth(l[:idx]) - 3
 				y = i + 2 + 6*a.geom.rowH

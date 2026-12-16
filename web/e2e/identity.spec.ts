@@ -62,7 +62,7 @@ test("terminal and browser: claim, sign in both ways, add a key, revoke, export,
 	await page.getByRole("button", { name: "add a key from another machine" }).click();
 	expect(await terminal("-key", k2, "-login", await codeOf(page))).toContain(`now signs in as ${name}`);
 	await page.reload();
-	await expect(page.getByRole("region", { name: "SSH KEYS", exact: true }).getByRole("listitem")).toHaveCount(
+	await expect(page.getByRole("region", { name: "SSH keys", exact: true }).getByRole("listitem")).toHaveCount(
 		2,
 	);
 	await axe(page);
@@ -78,7 +78,7 @@ test("terminal and browser: claim, sign in both ways, add a key, revoke, export,
 
 	// Sessions: two browsers; sign the phone out from here.
 	await page.reload();
-	const sessions = page.getByRole("region", { name: "SIGNED-IN BROWSERS", exact: true });
+	const sessions = page.getByRole("region", { name: "Signed-in browsers", exact: true });
 	await expect(sessions.getByRole("listitem")).toHaveCount(2);
 	await sessions.getByRole("button", { name: "sign out" }).first().click();
 	await expect(sessions.getByRole("listitem")).toHaveCount(1);
@@ -101,7 +101,7 @@ test("terminal and browser: claim, sign in both ways, add a key, revoke, export,
 	expect(data.sshKeys).toHaveLength(2);
 
 	// Delete: the callsign is freed and the keys are guests again.
-	await page.getByLabel(/type your callsign/).fill(name);
+	await page.getByLabel(/type your name/).fill(name);
 	await page.getByRole("button", { name: "delete account" }).click();
 	await expect(page).toHaveURL(/\/$/);
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -135,14 +135,14 @@ test("sign in with GitHub, then link its SSH keys", async ({ page }) => {
 		await page.goto("/signin");
 		await page.getByRole("link", { name: "Continue with GitHub" }).click();
 		await expect(page).toHaveURL(/\/account\?keys=offer/);
-		await expect(page.getByRole("region", { name: "CALLSIGN", exact: true })).toContainText(login);
-		const offer = page.getByRole("region", { name: "FROM GITHUB", exact: true });
+		await expect(page.getByRole("region", { name: "Name", exact: true })).toContainText(login);
+		const offer = page.getByRole("region", { name: "From GitHub", exact: true });
 		await expect(offer).toContainText("Link this SSH key?");
 		await offer.getByRole("button", { name: "link it" }).click();
 		await expect(
-			page.getByRole("region", { name: "SSH KEYS", exact: true }).getByRole("listitem"),
+			page.getByRole("region", { name: "SSH keys", exact: true }).getByRole("listitem"),
 		).toHaveCount(1);
-		await expect(page.getByRole("region", { name: "GITHUB", exact: true })).toContainText("Linked");
+		await expect(page.getByRole("region", { name: "GitHub", exact: true })).toContainText("Linked");
 		await page.getByRole("button", { name: "sign out everywhere" }).click();
 		await expect(page).toHaveURL(/\/$/);
 	} finally {

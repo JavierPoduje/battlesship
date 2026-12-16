@@ -72,7 +72,7 @@ function SignIn() {
 			{why === "ranked" && <p>{copy.menuRankedSignIn}</p>}
 			<div className={styles.menu}>
 				{me.data?.github && (
-					<Panel title="SIGN IN OR CREATE AN ACCOUNT" className={styles.card}>
+					<Panel title="Sign in or create an account" className={styles.card}>
 						<p>
 							<a className={styles.button} href="/auth/github">
 								Continue with GitHub
@@ -85,7 +85,7 @@ function SignIn() {
 					</Panel>
 				)}
 				<Panel
-					title={me.data?.github ? "OR USE YOUR TERMINAL" : "SIGN IN WITH YOUR TERMINAL"}
+					title={me.data?.github ? "Or use your terminal" : "Sign in with your terminal"}
 					className={styles.card}
 				>
 					<TerminalCode onDone={() => void nav({ to: "/play" })} />

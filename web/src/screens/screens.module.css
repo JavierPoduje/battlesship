@@ -1,40 +1,81 @@
-/* Screens are laid out on the same character grid as the terminal: widths in
-   ch, heights in lh, colours only from tokens. */
+/* App screens. Words are set in the sans; the board, clocks, codes and
+   commands in mono, so they match the terminal. Colours only from tokens. */
 
 .screen {
 	min-height: 100dvh;
-	max-width: 120ch;
+	max-width: 76rem;
 	margin: 0 auto;
-	padding: 1lh 2ch 2lh;
+	padding: 1.25rem 1.5rem 3rem;
 	display: flex;
 	flex-direction: column;
-	gap: 1.5lh;
+	gap: 1.75rem;
 }
+
+.screen p {
+	margin: 0;
+}
+
+/* ---- header ---- */
 
 .header {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
 	justify-content: space-between;
-	gap: 0.5lh 2ch;
+	gap: 0.5rem 1.5rem;
+	padding-bottom: 1rem;
+	border-bottom: 1px solid var(--color-grid);
 }
 
 .title {
 	margin: 0;
-	font-size: inherit;
-}
-
-.who {
-	color: var(--color-sonar);
-	margin-left: 2ch;
+	font-size: 1.25rem;
 }
 
 .brand {
-	color: var(--color-sonar);
-	font-weight: 700;
 	text-decoration: none;
 }
 
-.presence,
+.presence {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1.25rem;
+	color: var(--color-mist);
+	font-size: 0.9375rem;
+}
+
+.counts {
+	font-variant-numeric: tabular-nums;
+}
+
+.screen .who {
+	color: var(--color-foam);
+	text-decoration: none;
+}
+.screen .who:hover {
+	color: var(--color-sonar);
+}
+
+.screen .who[data-primary] {
+	padding: 0.25rem 0.75rem;
+	border: 1px solid var(--color-grid);
+	border-radius: 0.5rem;
+	color: var(--color-foam);
+}
+.screen .who[data-primary]:hover {
+	border-color: var(--color-mist);
+	color: var(--color-foam);
+}
+
+@media (max-width: 640px) {
+	.counts {
+		display: none;
+	}
+}
+
+/* ---- text tones ---- */
+
 .muted,
 .matchHead {
 	color: var(--color-mist);
@@ -57,47 +98,93 @@
 	color: var(--color-flare);
 }
 
-.screen p {
-	margin: 0;
+.brass {
+	color: var(--color-brass);
+	font-variant-numeric: tabular-nums;
 }
 
-/* Buttons look like terminal menu rows: a pointer appears on focus/hover. */
+.help {
+	color: var(--color-mist);
+	font-size: 0.875rem;
+	line-height: 1.5;
+}
+
+/* ---- buttons ---- */
+
+/* A plain row: menus, choices. Hover and focus give it a soft fill. */
 :where(.screen button) {
 	display: block;
 	width: 100%;
-	padding: 0.15lh 1ch 0.15lh 2ch;
+	padding: 0.5rem 0.75rem;
 	border: 0;
+	border-radius: 0.5rem;
 	background: none;
 	text-align: left;
 	cursor: pointer;
-	position: relative;
 	color: var(--color-foam);
+	transition:
+		background 120ms ease-out,
+		color 120ms ease-out;
 }
 :where(.screen button:hover:not(:disabled), .screen button:focus-visible) {
+	background: var(--color-hull);
 	color: var(--color-sonar);
-	outline: none;
-}
-:where(.screen button:hover:not(:disabled), .screen button:focus-visible)::before {
-	content: "▸";
-	position: absolute;
-	left: 0;
 }
 :where(.screen button:disabled) {
 	color: var(--color-swell);
 	cursor: not-allowed;
 }
 
+/* The one thing to do next. */
+.screen .primary,
+.screen .button {
+	display: inline-block;
+	width: auto;
+	padding: 0.75rem 1.25rem;
+	border-radius: 0.5rem;
+	background: var(--color-sonar);
+	color: var(--color-abyss);
+	font-weight: 600;
+	text-align: center;
+	text-decoration: none;
+}
+.screen .primary:hover,
+.screen .primary:focus-visible,
+.screen .button:hover {
+	background: var(--color-foam);
+	color: var(--color-abyss);
+}
+
+.play nav .primary {
+	width: 100%;
+	margin-bottom: 0.5rem;
+}
+
 kbd {
-	font-family: inherit;
-	color: var(--color-sonar);
+	display: inline-block;
+	min-width: 1.5em;
+	padding: 0 0.35em;
+	border: 1px solid var(--color-grid);
+	border-radius: 0.25rem;
+	color: var(--color-mist);
+	font-size: 0.8em;
+	line-height: 1.4;
+	text-align: center;
+}
+
+/* Keyboard hints help at a desk, not on a phone. */
+@media (pointer: coarse) {
+	.screen kbd {
+		display: none;
+	}
 }
 
 /* ---- menu ---- */
 
 .menu {
 	display: grid;
-	grid-template-columns: minmax(28ch, 36ch) minmax(28ch, 1fr);
-	gap: 1.5lh 2ch;
+	grid-template-columns: minmax(18rem, 22rem) minmax(18rem, 1fr);
+	gap: 1.75rem 1.5rem;
 	align-items: start;
 }
 
@@ -107,24 +194,59 @@ kbd {
 }
 
 .back {
-	margin-top: 0.5lh;
+	margin-top: 0.5rem;
+	color: var(--color-mist);
 }
 
+/* Mode and clock: two side-by-side choices with a plain-words caption. */
 .settings {
+	display: grid;
+	gap: 0.5rem;
 	border: 0;
-	margin: 1lh 0 0;
-	padding: 0;
+	margin: 1.25rem 0 0;
+	padding: 1rem 0 0;
+	border-top: 1px solid var(--color-grid);
+}
+
+.choice {
+	display: grid;
+	grid-template-columns: 3.5rem 1fr;
+	align-items: center;
+	gap: 0.75rem;
+	color: var(--color-mist);
+	font-size: 0.875rem;
+}
+
+.seg {
+	display: flex;
+	padding: 0.25rem;
+	border-radius: 0.625rem;
+	background: var(--color-hull);
+}
+
+.screen .seg button {
+	flex: 1;
+	padding: 0.25rem 0.5rem;
+	border-radius: 0.375rem;
+	text-align: center;
+	color: var(--color-mist);
+	font-size: 0.875rem;
+}
+.screen .seg button[aria-pressed="true"] {
+	background: var(--color-grid);
+	color: var(--color-foam);
+	font-weight: 600;
 }
 
 .side,
 .card {
 	display: flex;
 	flex-direction: column;
-	gap: 0.5lh;
+	gap: 0.5rem;
 }
 
 .card {
-	max-width: 56ch;
+	max-width: 36rem;
 	align-self: center;
 	width: 100%;
 }
@@ -132,8 +254,8 @@ kbd {
 .join {
 	display: flex;
 	align-items: end;
-	gap: 1ch;
-	padding-left: 2ch;
+	gap: 0.75rem;
+	padding: 0.25rem 0.75rem;
 }
 .join label {
 	display: flex;
@@ -142,14 +264,15 @@ kbd {
 }
 .join input {
 	font: inherit;
-	width: 8ch;
+	font-family: var(--font-mono);
+	width: 7ch;
 	text-transform: uppercase;
 	letter-spacing: 0.3ch;
 	color: var(--color-foam);
 	background: transparent;
 	border: 0;
 	border-bottom: 1px solid var(--color-grid);
-	padding: 0.15lh 0;
+	padding: 0.125rem 0;
 }
 .join input:focus-visible {
 	outline: none;
@@ -167,13 +290,14 @@ kbd {
 }
 
 .command {
+	font-family: var(--font-mono);
 	color: var(--color-sonar);
 }
 
 .actions {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0 1ch;
+	gap: 0.25rem 0.5rem;
 }
 .actions button {
 	width: auto;
@@ -184,13 +308,18 @@ kbd {
 .match {
 	display: flex;
 	flex-direction: column;
-	gap: 1lh;
+	gap: 1.25rem;
+}
+
+.matchHead {
+	font-family: var(--font-mono);
+	font-size: 0.8125rem;
 }
 
 .boards {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 1.5lh 2ch;
+	gap: 1.75rem 1.5rem;
 	align-items: start;
 }
 
@@ -198,14 +327,59 @@ kbd {
 	font-size: clamp(1rem, 4.6vw, 1.25rem);
 }
 
+/* Board titles keep the panel's size even where the board grows. */
+.boardPanel > h2 {
+	font-size: 0.875rem;
+}
+
+.name {
+	color: var(--color-sonar);
+}
+
 .side {
-	flex: 1 1 28ch;
-	min-width: 28ch;
+	flex: 1 1 18rem;
+	min-width: 16rem;
 }
 
 .line {
 	min-height: 1lh;
 	color: var(--color-foam);
+}
+
+/* Whose turn it is, said plainly: a tinted bar, and the board you fire at
+   gets a bright edge. */
+.turn {
+	margin: 0;
+	padding: 0.75rem 1rem;
+	border-radius: 0.5rem;
+	background: var(--color-hull);
+	color: var(--color-mist);
+}
+
+.turn[data-yours] {
+	background: color-mix(in srgb, var(--color-sonar) 14%, var(--color-abyss));
+	color: var(--color-sonar);
+	font-weight: 600;
+}
+
+.target {
+	border-color: var(--color-sonar);
+}
+
+.legend {
+	max-width: 28rem;
+	color: var(--color-mist);
+	font-size: 0.8125rem;
+}
+.legend::before {
+	content: "";
+	display: inline-block;
+	width: 0.8em;
+	height: 0.8em;
+	margin-right: 0.5em;
+	border-radius: 2px;
+	vertical-align: -0.05em;
+	background: color-mix(in srgb, var(--color-sonar) 35%, transparent);
 }
 
 .fleet,
@@ -217,36 +391,58 @@ kbd {
 
 .fleet li {
 	display: grid;
-	grid-template-columns: 12ch 11ch 1fr;
-	gap: 1ch;
+	grid-template-columns: 7.5rem 6rem 1fr;
+	gap: 0.75rem;
+	padding: 0.125rem 0;
 }
 .fleet li[data-current] {
 	color: var(--color-sonar);
 }
 .ships {
+	font-family: var(--font-mono);
 	color: var(--color-foam);
 	white-space: pre;
 }
 
+.fleet li[data-sunk] {
+	color: var(--color-mist);
+	text-decoration: line-through;
+}
 .fleet li[data-sunk] .ships {
 	color: var(--color-ember);
+	text-decoration: none;
 }
 
 .status {
 	color: var(--color-sonar);
 }
 
+.players {
+	display: grid;
+	gap: 0.25rem;
+	padding-bottom: 0.75rem;
+	margin-bottom: 0.5rem;
+	border-bottom: 1px solid var(--color-grid);
+}
+
 .players li {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0 1ch;
-	padding-bottom: 0.25lh;
+	align-items: baseline;
+	gap: 0 0.5rem;
+}
+
+.players li[data-turn] {
+	color: var(--color-sonar);
+	font-weight: 600;
 }
 
 .clock {
 	margin-left: auto;
+	font-family: var(--font-mono);
 	color: var(--color-mist);
 	font-variant-numeric: tabular-nums;
+	font-weight: 400;
 }
 .clock[data-tone="running"] {
 	color: var(--color-sonar);
@@ -268,17 +464,12 @@ kbd {
 	}
 }
 
-/* Panel titles stay body-sized even where the board grows. */
-.boardPanel > h2 {
-	font-size: 1rem;
-}
-
 /* ---- account ---- */
 
 .account {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(100%, 52ch), 1fr));
-	gap: 1.5lh 2ch;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+	gap: 1.75rem 1.5rem;
 	align-items: start;
 }
 
@@ -288,44 +479,45 @@ kbd {
 	padding: 0;
 	display: flex;
 	flex-direction: column;
-	gap: 0.25lh;
+	gap: 0.25rem;
 	overflow-wrap: anywhere;
 }
 
-:where(.screen) .inline {
+.screen .inline {
 	display: inline;
 	width: auto;
-	padding: 0 0 0 1ch;
+	padding: 0 0 0 0.5ch;
 	color: var(--color-sonar);
 	text-decoration: underline;
 }
 
-.button {
-	display: inline-block;
-	color: var(--color-abyss);
-	background: var(--color-sonar);
-	padding: 0.25lh 2ch;
-	text-decoration: none;
-	font-weight: 700;
-}
-
 .screen a {
 	color: var(--color-sonar);
+	text-underline-offset: 0.2em;
 }
 
 /* ---- record: leaderboard, profile, replay ---- */
 
 .tabs {
-	display: flex;
-	gap: 2ch;
-	margin-bottom: 1lh;
+	display: inline-flex;
+	padding: 0.25rem;
+	border-radius: 0.625rem;
+	background: var(--color-hull);
+	align-self: start;
 }
 
-.tabs a[aria-current="page"] {
-	color: var(--color-abyss);
-	background: var(--color-sonar);
+.screen .tabs a {
+	padding: 0.25rem 1rem;
+	border-radius: 0.375rem;
+	color: var(--color-mist);
 	text-decoration: none;
-	padding: 0 1ch;
+	text-transform: capitalize;
+}
+
+.screen .tabs a[aria-current="page"] {
+	color: var(--color-foam);
+	background: var(--color-grid);
+	font-weight: 600;
 }
 
 .table {
@@ -336,13 +528,15 @@ kbd {
 
 .table th {
 	color: var(--color-mist);
-	font-weight: 400;
+	font-size: 0.8125rem;
+	font-weight: 500;
 	text-align: left;
+	border-bottom: 1px solid var(--color-grid);
 }
 
 .table th,
 .table td {
-	padding: 0.15lh 1ch;
+	padding: 0.5rem 0.75rem;
 }
 
 .table td:nth-child(n + 3),
@@ -350,35 +544,11 @@ kbd {
 	text-align: right;
 }
 
-.table tbody tr:nth-child(odd) {
-	background: var(--color-hull);
+.table tbody tr + tr td {
+	border-top: 1px solid color-mix(in srgb, var(--color-grid) 60%, transparent);
 }
 
 .slider {
 	width: 100%;
 	accent-color: var(--color-sonar);
-}
-
-.brass {
-	color: var(--color-brass);
-	font-variant-numeric: tabular-nums;
-}
-
-/* Whose turn it is, said loudly: the board you fire at lights up. */
-.turn {
-	margin: 0;
-	padding: 0.25lh 1ch;
-	border-left: 0.5ch solid var(--color-grid);
-	color: var(--color-mist);
-}
-
-.turn[data-yours] {
-	border-left-color: var(--color-sonar);
-	color: var(--color-sonar);
-	font-weight: 700;
-}
-
-.target {
-	border-color: var(--color-sonar);
-	box-shadow: 0 0 0 1px var(--color-sonar);
 }
