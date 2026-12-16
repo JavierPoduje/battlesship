@@ -27,6 +27,9 @@ type Memory struct {
 	keys     map[string]*memKey  // fingerprint → key
 	sessions map[string]*memSession
 	codes    map[string]*memCode
+	admins   map[string]bool
+	banned   map[string]bool
+	reports  []*memReport
 }
 
 // FinishedGame is what Memory remembers about a finished rated game.

@@ -88,6 +88,14 @@ type Replay struct {
 	Volleys []ReplayVolley `json:"volleys"`
 }
 
+// Status is the public health page: what is running and how busy it is.
+type Status struct {
+	Version  string   `json:"version"`
+	Up       int64    `json:"up"` // seconds since the process started
+	Database bool     `json:"database"`
+	Players  Presence `json:"players"`
+}
+
 // Documents are the REST types cmd/gen emits for the web next to the
 // socket messages.
-var Documents = []any{Leaderboard{}, Profile{}, Replay{}}
+var Documents = []any{Leaderboard{}, Profile{}, Replay{}, Status{}}
