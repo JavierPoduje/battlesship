@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as SigninRouteImport } from './routes/signin'
+import { Route as StatusRouteImport } from './routes/status'
 import { Route as TopRouteImport } from './routes/top'
 import { Route as GIdRouteImport } from './routes/g.$id'
 import { Route as LinkCodeRouteImport } from './routes/link.$code'
@@ -36,6 +37,11 @@ const PlayRoute = PlayRouteImport.update({
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
   path: '/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatusRoute = StatusRouteImport.update({
+  id: '/status',
+  path: '/status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TopRoute = TopRouteImport.update({
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/play': typeof PlayRoute
   '/signin': typeof SigninRoute
+  '/status': typeof StatusRoute
   '/top': typeof TopRoute
   '/g/$id': typeof GIdRoute
   '/link/$code': typeof LinkCodeRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/play': typeof PlayRoute
   '/signin': typeof SigninRoute
+  '/status': typeof StatusRoute
   '/top': typeof TopRoute
   '/g/$id': typeof GIdRoute
   '/link/$code': typeof LinkCodeRoute
@@ -85,6 +93,7 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/play': typeof PlayRoute
   '/signin': typeof SigninRoute
+  '/status': typeof StatusRoute
   '/top': typeof TopRoute
   '/g/$id': typeof GIdRoute
   '/link/$code': typeof LinkCodeRoute
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/play'
     | '/signin'
+    | '/status'
     | '/top'
     | '/g/$id'
     | '/link/$code'
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/play'
     | '/signin'
+    | '/status'
     | '/top'
     | '/g/$id'
     | '/link/$code'
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/play'
     | '/signin'
+    | '/status'
     | '/top'
     | '/g/$id'
     | '/link/$code'
@@ -128,6 +140,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   PlayRoute: typeof PlayRoute
   SigninRoute: typeof SigninRoute
+  StatusRoute: typeof StatusRoute
   TopRoute: typeof TopRoute
   GIdRoute: typeof GIdRoute
   LinkCodeRoute: typeof LinkCodeRoute
@@ -162,6 +175,13 @@ declare module '@tanstack/react-router' {
       path: '/signin'
       fullPath: '/signin'
       preLoaderRoute: typeof SigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/status': {
+      id: '/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof StatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/top': {
@@ -200,6 +220,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   PlayRoute: PlayRoute,
   SigninRoute: SigninRoute,
+  StatusRoute: StatusRoute,
   TopRoute: TopRoute,
   GIdRoute: GIdRoute,
   LinkCodeRoute: LinkCodeRoute,

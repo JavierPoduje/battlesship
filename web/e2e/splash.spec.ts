@@ -31,3 +31,11 @@ test("client routes fall back to the app, unknown assets 404", async ({ request 
 	expect((await request.get("/leaderboard")).status()).toBe(200);
 	expect((await request.get("/assets/nope.js")).status()).toBe(404);
 });
+
+test("the status page shows the version and the database", async ({ page }) => {
+	await page.goto("/");
+	await page.getByRole("link", { name: "status" }).click();
+	await expect(page.getByRole("status")).toBeVisible();
+	await expect(page.getByRole("row", { name: /version/ })).toContainText("dev");
+	await expect(page.getByRole("row", { name: /database/ })).toContainText("ok");
+});

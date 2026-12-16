@@ -989,6 +989,61 @@ func (copyTable) ShotSunk(cell string, ship string) string {
 	return cell + ": their " + ship + " is going down."
 }
 
+// StatusAtSea is "status.atSea".
+func (copyTable) StatusAtSea() string {
+	return "at sea"
+}
+
+// StatusDatabase is "status.database".
+func (copyTable) StatusDatabase() string {
+	return "database"
+}
+
+// StatusDown is "status.down".
+func (copyTable) StatusDown() string {
+	return "the database is not answering: games go on, records wait"
+}
+
+// StatusLink is "status.link".
+func (copyTable) StatusLink() string {
+	return "status"
+}
+
+// StatusOk is "status.ok".
+func (copyTable) StatusOk() string {
+	return "all systems at sea"
+}
+
+// StatusPlayers is "status.players".
+func (copyTable) StatusPlayers() string {
+	return "online"
+}
+
+// StatusQueue is "status.queue".
+func (copyTable) StatusQueue() string {
+	return "in the queue"
+}
+
+// StatusSsh is "status.ssh".
+func (copyTable) StatusSsh() string {
+	return "terminal"
+}
+
+// StatusTitle is "status.title".
+func (copyTable) StatusTitle() string {
+	return "STATUS"
+}
+
+// StatusUp is "status.up".
+func (copyTable) StatusUp() string {
+	return "up"
+}
+
+// StatusVersion is "status.version".
+func (copyTable) StatusVersion() string {
+	return "version"
+}
+
 // TermTooSmall is "term.tooSmall".
 func (copyTable) TermTooSmall(cols string, rows string, w string, h string) string {
 	return "Make me bigger: battlesship needs " + cols + "×" + rows + ", you have " + w + "×" + h + "."

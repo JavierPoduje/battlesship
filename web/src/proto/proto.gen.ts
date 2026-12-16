@@ -118,6 +118,21 @@ export interface Replay {
 	volleys: ReplayVolley[];
 }
 
+export interface Presence {
+	online: number;
+	terminal: number;
+	web: number;
+	atSea: number;
+	queue: number;
+}
+
+export interface Status {
+	version: string;
+	up: number;
+	database: boolean;
+	players: Presence;
+}
+
 export interface Identity {
 	id: string;
 	label: string;
@@ -133,14 +148,6 @@ export interface Hello {
 export interface Pong {
 	clientNow: number;
 	serverNow: number;
-}
-
-export interface Presence {
-	online: number;
-	terminal: number;
-	web: number;
-	atSea: number;
-	queue: number;
 }
 
 export interface QueueStatus {

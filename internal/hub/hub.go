@@ -17,12 +17,21 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/time/rate"
+
 	"github.com/JavierPoduje/battlesship/internal/bot"
 	"github.com/JavierPoduje/battlesship/internal/clock"
 	"github.com/JavierPoduje/battlesship/internal/game"
 	"github.com/JavierPoduje/battlesship/internal/match"
 	"github.com/JavierPoduje/battlesship/internal/proto"
 	"github.com/JavierPoduje/battlesship/internal/rating"
+)
+
+// Each client may send MsgRate messages a second, in bursts of MsgBurst; the
+// rest are refused. Play needs far less (one shot or volley per turn).
+const (
+	MsgRate  = 10
+	MsgBurst = 30
 )
 
 // Matchmaking rules (plan Phase 2).
@@ -53,9 +62,15 @@ type Conn interface {
 
 // Session is one connected client.
 type Session struct {
-	ID   proto.Identity
-	Kind string // ssh | web | bot
-	conn Conn
+	ID    proto.Identity
+	Kind  string // ssh | web | bot
+	conn  Conn
+	since time.Time
+	limit *rate.Limiter // nil for bots
+	// spread delays this terminal's share of each broadcast, so terminals
+	// redraw across the window instead of all at once (each redraw costs
+	// the server real CPU; moves would queue behind a burst of them).
+	spread time.Duration
 
 	// guarded by Hub.mu
 	actor  *match.Actor
@@ -91,6 +106,10 @@ type Options struct {
 	Exhibition bool
 }
 
+// spreadWindow is how far terminal broadcasts are spread; it stays under
+// the two-second broadcast period so a terminal's updates keep their order.
+const spreadWindow = 1500 * time.Millisecond
+
 // ExhibitionPause is the break between exhibition games.
 const ExhibitionPause = 15 * time.Second
 
@@ -111,8 +130,10 @@ type Hub struct {
 	exhibition     string    // the exhibition's match id, "" between games
 	nextExhibition time.Time // when the next one starts
 	ticker         []proto.TickerItem
-	lobby          string         // the last games list sent, to send only changes
-	finished       map[string]int // matches finished, by end reason (for /metrics)
+	tickerNew      []proto.TickerItem // results not yet broadcast
+	sentPresence   proto.Presence     // the last presence broadcast
+	lobby          string             // the last games list sent, to send only changes
+	finished       map[string]int     // matches finished, by end reason (for /metrics)
 }
 
 // New returns a hub.
@@ -137,11 +158,17 @@ func secureRand() *rand.Rand {
 // Connect registers a client, greets it, and puts it straight back into
 // its live match if it has one.
 func (h *Hub) Connect(id proto.Identity, kind string, conn Conn) *Session {
-	s := &Session{ID: id, Kind: kind, conn: conn, seat: -1}
+	s := &Session{ID: id, Kind: kind, conn: conn, seat: -1, since: h.opt.Clock.Now()}
+	if kind != "bot" {
+		s.limit = rate.NewLimiter(MsgRate, MsgBurst)
+	}
 	s.Send(proto.Encode(0, proto.Hello{You: id, ServerNow: h.opt.Clock.Now().UnixMilli(), Protocol: proto.Version}))
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.sessions[s] = true
+	if kind == "ssh" {
+		s.spread = time.Duration(h.rng.Int64N(int64(spreadWindow)))
+	}
 	if kind != "bot" {
 		s.Send(proto.Encode(0, h.presenceLocked()))
 		s.Send(proto.Encode(0, h.lobbyLocked()))
@@ -172,6 +199,10 @@ func (h *Hub) Disconnect(s *Session) {
 
 // Handle processes one envelope from a client.
 func (h *Hub) Handle(s *Session, env proto.Envelope) {
+	if s.limit != nil && !s.limit.Allow() {
+		h.fail(s, env.T, "rate_limited", "slow down")
+		return
+	}
 	m, err := proto.Decode(env)
 	if err != nil {
 		h.fail(s, env.T, "bad_message", err.Error())
@@ -552,12 +583,7 @@ func (h *Hub) ended(sum match.Summary) {
 		h.exhibition, h.nextExhibition = "", h.opt.Clock.Now().Add(ExhibitionPause)
 	} else if item, ok := tickerItem(sum); ok {
 		h.ticker = append(h.ticker, item)[max(0, len(h.ticker)+1-tickerSize):]
-		env := proto.Encode(0, proto.Ticker{Items: []proto.TickerItem{item}})
-		for s := range h.sessions {
-			if s.Kind != "bot" {
-				s.Send(env)
-			}
-		}
+		h.tickerNew = append(h.tickerNew, item)[max(0, len(h.tickerNew)+1-tickerSize):]
 	}
 	a := h.actors[id]
 	delete(h.actors, id)
@@ -720,6 +746,11 @@ func (h *Hub) Restore(ctx context.Context) error {
 // can continue them.
 func (h *Hub) Shutdown() {
 	h.mu.Lock()
+	for s := range h.sessions {
+		if s.Kind != "bot" {
+			s.Send(proto.Encode(0, proto.Error{Code: "restarting", Message: "the server is restarting: back in a moment"}))
+		}
+	}
 	actors := make([]*match.Actor, 0, len(h.actors))
 	for _, a := range h.actors {
 		actors = append(actors, a)

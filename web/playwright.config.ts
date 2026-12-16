@@ -28,6 +28,8 @@ export default defineConfig({
 			SSH_ADDR: `127.0.0.1:${sshPort}`,
 			SSH_HOST_KEY_PATH: "../.data/e2e_host_key",
 			PUBLIC_URL: `http://127.0.0.1:${port}`,
+			// Every test browser shares one address; the limits have Go tests.
+			PER_IP_LIMITS: "off",
 			// GitHub sign-in against the fake in e2e/identity.spec.ts.
 			GITHUB_CLIENT_ID: "e2e",
 			GITHUB_CLIENT_SECRET: "e2e",
