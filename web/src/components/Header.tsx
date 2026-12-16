@@ -34,7 +34,7 @@ export function Header() {
 					</Link>
 				) : (
 					<Link to="/signin" className={styles.who}>
-						sign in
+						sign in / sign up
 					</Link>
 				)}
 			</span>

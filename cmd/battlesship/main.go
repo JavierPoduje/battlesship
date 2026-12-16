@@ -19,6 +19,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/JavierPoduje/battlesship/internal/auth"
 	"github.com/JavierPoduje/battlesship/internal/clock"
 	"github.com/JavierPoduje/battlesship/internal/hub"
 	"github.com/JavierPoduje/battlesship/internal/obs"
@@ -46,6 +47,9 @@ func main() {
 }
 
 func run(log *slog.Logger) error {
+	if len(os.Args) == 3 && os.Args[1] == "make-admin" {
+		return makeAdmin(os.Args[2])
+	}
 	hostKey, err := hostKeyPEM()
 	if err != nil {
 		return err
@@ -156,6 +160,30 @@ func openStore(ctx context.Context, log *slog.Logger) (accountStore, func(), err
 		return nil, nil, fmt.Errorf("connect to the database: %w", err)
 	}
 	return pg, pg.Close, nil
+}
+
+// makeAdmin grants admin to a callsign, run on the server with
+// `fly ssh console -C "/battlesship make-admin NAME"` so the database
+// URL never leaves the machine.
+func makeAdmin(name string) error {
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		return errors.New("make-admin needs DATABASE_URL")
+	}
+	pg, err := store.Open(context.Background(), url)
+	if err != nil {
+		return err
+	}
+	defer pg.Close()
+	ok, err := pg.MakeAdminByHandle(context.Background(), auth.NormalizeCallsign(name))
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return fmt.Errorf("no account called %q", name)
+	}
+	fmt.Println(name, "is now an admin")
+	return nil
 }
 
 // hostKeyPEM reads the production host key from SSH_HOST_KEY (base64 PEM, so

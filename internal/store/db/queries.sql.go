@@ -764,6 +764,18 @@ func (q *Queries) LockRating(ctx context.Context, arg LockRatingParams) (LockRat
 	return i, err
 }
 
+const makeAdmin = `-- name: MakeAdmin :execrows
+UPDATE accounts SET is_admin = true WHERE handle = $1 AND deleted_at IS NULL
+`
+
+func (q *Queries) MakeAdmin(ctx context.Context, handle string) (int64, error) {
+	result, err := q.db.Exec(ctx, makeAdmin, handle)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const markStarted = `-- name: MarkStarted :exec
 UPDATE matches SET started_at = $2 WHERE id = $1 AND started_at IS NULL
 `

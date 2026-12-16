@@ -203,7 +203,7 @@ func (s *Server) login(sess ssh.Session, arg string) error {
 	case owner != "" && known && id != owner:
 		return fmt.Errorf("this key belongs to %s, not %s", handle, ownerHandle)
 	case owner == "" && !known:
-		return errors.New("this key has no callsign yet: run `ssh battlesship.com`, press c to claim one, then run this again")
+		return errors.New("this key has no account yet: run `ssh battlesship.com`, press c to create one, then run this again")
 	}
 	c, err := s.cfg.Accounts.ConsumeLinkCode(ctx, code, store.WebToSSH)
 	if err != nil {
