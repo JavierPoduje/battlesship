@@ -278,7 +278,8 @@ export function Match({ m, onLeave }: { m: MatchView; onLeave: () => void }) {
 				<p className={styles.legend}>{copy.liveHeat({ name: m.s.seats[heatBoard(m) ?? 0].label })}</p>
 			)}
 			{me >= 0 && <Emotes />}
-			{m.s.phase === "finished" && (
+			{/* the exhibition is never saved, so it has no replay */}
+			{m.s.phase === "finished" && !m.s.exhibition && (
 				<p className={styles.muted}>
 					<Link to="/g/$id" params={{ id: m.s.match }}>
 						{copy.endReplay({ id: m.s.match })}
