@@ -122,7 +122,7 @@
   "help.keysTitle": "KEYS",
   "help.goal": "Sink all five enemy ships first.",
   "help.classic": "Classic: one shot per turn.",
-  "help.salvo": "Salvo: one shot per ship you still have afloat, all fired at once. Lose ships, lose shots.",
+  "help.salvo": "Salvo: one shot per ship afloat.",
   "help.clock": "Your clock only runs on your turn.",
   "help.mouse": "Mouse works too: click to fire.",
   "help.keyAim": "aim, move",
