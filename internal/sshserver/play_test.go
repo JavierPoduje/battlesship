@@ -145,38 +145,42 @@ func TestGuestPlaysABotOverSSH(t *testing.T) {
 		press(up, left)
 	}
 
-	// Serpentine over the board; each cell gets enter until it is our turn.
-	// Extra presses are harmless: a shot cell or their turn ignores enter.
+	// Serpentine over the board, down then up, until the game ends. Each cell
+	// gets a few enters; one that lands on their turn is ignored and the
+	// cell is caught on a later pass, so a slow bot (CI, -race) is fine.
 	var end match.Event
 	timeout := time.After(60 * time.Second)
+	rows := 0
 sweep:
-	for row := range 10 {
-		for i := range 10 {
-			for range 4 {
-				select {
-				case end = <-st.done:
-					break sweep
-				case <-timeout:
-					t.Fatal("game did not end")
-				default:
+	for pass := 0; ; pass++ {
+		for row := range 10 {
+			for i := range 10 {
+				for range 4 {
+					select {
+					case end = <-st.done:
+						break sweep
+					case <-timeout:
+						t.Fatal("game did not end")
+					default:
+					}
+					press(enter)
 				}
-				press(enter)
+				if i < 9 {
+					if rows%2 == 0 {
+						press(right)
+					} else {
+						press(left)
+					}
+				}
 			}
-			if i < 9 {
-				if row%2 == 0 {
-					press(right)
+			rows++
+			if row < 9 {
+				if pass%2 == 0 {
+					press(down)
 				} else {
-					press(left)
+					press(up)
 				}
 			}
-		}
-		press(down)
-	}
-	if end.End == nil {
-		select {
-		case end = <-st.done:
-		case <-time.After(10 * time.Second):
-			t.Fatal("the sweep finished but the game did not")
 		}
 	}
 	if end.End.Reason != "sunk" {
