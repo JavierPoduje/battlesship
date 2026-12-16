@@ -1,5 +1,6 @@
 /* The terminal's grid, cell for cell: a 3ch row label, then "· " pairs. */
 .board {
+	font-family: var(--font-mono);
 	border-collapse: collapse;
 	display: grid;
 	grid-template-columns: 3ch repeat(10, 2ch);

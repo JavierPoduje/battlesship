@@ -25,7 +25,7 @@ function ProfilePage() {
 		<main className={styles.screen}>
 			<Header />
 			{q.error && (
-				<Panel title="PROFILE" className={styles.card}>
+				<Panel title="Profile" className={styles.card}>
 					<p>{copy.profileNotFound({ name: handle })}</p>
 				</Panel>
 			)}

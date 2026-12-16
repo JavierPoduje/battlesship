@@ -25,11 +25,11 @@ const shot = (page: Page, name: string) =>
 test("a guest plays a bot in the browser, resigns, and the fleet verifies", async ({ page }) => {
 	const errors = watchErrors(page);
 	await page.goto("/");
-	await page.getByRole("link", { name: /Play in the browser/ }).click();
+	await page.getByRole("link", { name: "Play now" }).click();
 	await expect(page.getByRole("button", { name: "Quick play" })).toBeFocused();
 	await axe(page);
 	await shot(page, "menu");
-	await expect(page.getByText("Classic: one shot per turn.")).toBeVisible();
+	await expect(page.getByText(/Classic: one shot per turn/)).toBeVisible();
 
 	// A guest's Ranked button explains itself on the sign-in page.
 	await page.getByRole("button", { name: "Ranked" }).click();
@@ -38,7 +38,7 @@ test("a guest plays a bot in the browser, resigns, and the fleet verifies", asyn
 
 	await page.getByRole("button", { name: "Play a bot" }).click();
 	await page.getByRole("button", { name: /Sonar/ }).click();
-	await expect(page.getByRole("grid", { name: "YOUR WATERS" })).toBeVisible();
+	await expect(page.getByRole("grid", { name: "Your waters" })).toBeVisible();
 	await shot(page, "placement");
 	await axe(page);
 
@@ -50,20 +50,20 @@ test("a guest plays a bot in the browser, resigns, and the fleet verifies", asyn
 	await expect(page.getByRole("gridcell", { name: /^D2, ship/ })).toBeVisible(); // A2 is under the next ghost
 	await page.keyboard.press("a");
 
-	const enemy = page.getByRole("grid", { name: "ENEMY WATERS" });
+	const enemy = page.getByRole("grid", { name: "Enemy waters" });
 	await expect(enemy).toBeVisible({ timeout: 30_000 });
-	await expect(page.getByText(/YOUR TURN|turn · they are aiming/)).toBeVisible();
+	await expect(page.getByText(/Your turn ·|turn · they are aiming/)).toBeVisible();
 	await shot(page, "battle");
 	await axe(page);
 	await page.getByRole("button", { name: /glhf/ }).click();
 	await expect(page.getByText(/: glhf$/)).toBeVisible();
 	for (const cell of ["E5", "F5"]) {
 		await enemy.getByRole("gridcell", { name: new RegExp(`^${cell}, water`) }).click({ timeout: 15_000 });
-		await expect(page.getByRole("grid", { name: "ENEMY WATERS" })).toBeVisible({ timeout: 15_000 });
+		await expect(page.getByRole("grid", { name: "Enemy waters" })).toBeVisible({ timeout: 15_000 });
 	}
 	await page.keyboard.press("r");
 	await page.getByRole("button", { name: /yes, resign/ }).click();
-	await expect(page.getByRole("heading", { name: "DEFEAT" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Defeat" })).toBeVisible();
 	await expect(page.getByText("Fleet verified")).toBeVisible();
 	await shot(page, "game-over");
 	await axe(page);
@@ -117,7 +117,7 @@ test("cross-client: a browser and a terminal play one game", async ({ page }) =>
 		},
 	);
 
-	await expect(page.getByRole("grid", { name: "YOUR WATERS" })).toBeVisible({ timeout: 60_000 });
+	await expect(page.getByRole("grid", { name: "Your waters" })).toBeVisible({ timeout: 60_000 });
 	await page.getByRole("gridcell", { name: /^A1,/ }).focus();
 	await page.keyboard.press("a");
 
@@ -126,18 +126,18 @@ test("cross-client: a browser and a terminal play one game", async ({ page }) =>
 	for (let i = 0; i < 100 && !(await over.isVisible()); i++) {
 		const name = `${String.fromCharCode(65 + (i % 10))}${Math.floor(i / 10) + 1}`;
 		const cell = page
-			.getByRole("grid", { name: "ENEMY WATERS" })
+			.getByRole("grid", { name: "Enemy waters" })
 			.getByRole("gridcell", { name: new RegExp(`^${name},`) });
 		await Promise.race([cell.click({ timeout: 60_000 }), over.waitFor({ timeout: 60_000 })]);
 		if (await over.isVisible()) break; // the terminal sank us first
 		// Wait for the shot to land before aiming the next one.
 		const landed = page
-			.getByRole("region", { name: /ENEMY WATERS|THEIR WATERS/ })
+			.getByRole("region", { name: /Enemy waters|Their waters/ })
 			.locator(`[data-cell="${i}"]`);
 		await expect(landed).not.toHaveAttribute("data-tone", "water", { timeout: 60_000 });
 	}
 	await expect(over).toBeVisible({ timeout: 60_000 });
-	const browserWon = await page.getByRole("heading", { name: "VICTORY" }).isVisible();
+	const browserWon = await page.getByRole("heading", { name: "Victory" }).isVisible();
 	const { stdout } = await terminal;
 	expect(stdout.trim()).toBe(browserWon ? "defeat" : "victory");
 	await expect(page.getByText("Fleet verified")).toBeVisible();

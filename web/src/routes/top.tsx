@@ -20,7 +20,10 @@ function Top() {
 	return (
 		<main className={styles.screen}>
 			<Header />
-			<Panel title={copy.topTitle({ pool: pool.toUpperCase() })} className={styles.card}>
+			<Panel
+				title={copy.topTitle({ pool: pool === "classic" ? "Classic" : "Salvo" })}
+				className={styles.card}
+			>
 				<div className={styles.tabs}>
 					{(["classic", "salvo"] as const).map((p) => (
 						<Link key={p} to="/top" search={{ pool: p }} aria-current={p === pool ? "page" : undefined}>
@@ -28,6 +31,9 @@ function Top() {
 						</Link>
 					))}
 				</div>
+				<p className={styles.help}>
+					{copy.topPools} {pool === "classic" ? copy.menuModeClassic : copy.menuModeSalvo}
+				</p>
 				{lb.error && <p className={styles.error}>{lb.error.message}</p>}
 				{lb.data && lb.data.rows.length === 0 && <p className={styles.muted}>{copy.topEmpty}</p>}
 				{lb.data && lb.data.rows.length > 0 && (
@@ -35,10 +41,10 @@ function Top() {
 						<thead>
 							<tr>
 								<th scope="col">#</th>
-								<th scope="col">callsign</th>
+								<th scope="col">name</th>
 								<th scope="col">rating</th>
-								<th scope="col">W</th>
-								<th scope="col">L</th>
+								<th scope="col">won</th>
+								<th scope="col">lost</th>
 							</tr>
 						</thead>
 						<tbody>

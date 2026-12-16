@@ -5,6 +5,7 @@ import { CopyCommand } from "../components/CopyCommand";
 import { LiveGames, Ticker, watchLook } from "../components/Live";
 import { Panel } from "../components/Panel";
 import { Sea } from "../components/Sea";
+import { Wordmark } from "../components/Wordmark";
 import { copy, unicodeGlyphs as g } from "../design/tokens.gen";
 import { heatBoard, opp } from "../lib/game";
 import { conn, useGame } from "../lib/socket";
@@ -21,43 +22,45 @@ function Splash() {
 	const show = useExhibition();
 	return (
 		<main className={styles.screen}>
-			<header className={styles.header}>
-				<h1 className={styles.wordmark}>
-					<span className={styles.mark} aria-hidden="true">
-						{g.mark}
-					</span>{" "}
-					{copy.appName}
-				</h1>
-				<p className={styles.tagline}>{copy.appTagline}</p>
-			</header>
-
-			{show ? (
-				<Panel title={copy.liveExhibitionTitle} className={styles.board}>
-					<Board
-						label={copy.liveExhibitionTitle}
-						look={watchLook(show, heatBoard(show) ?? opp(show), true)}
-					/>
-					<p className={styles.caption}>
-						{show.s.seats[0].label} vs {show.s.seats[1].label} ·{" "}
-						{show.s.phase === "finished" ? copy.liveExhibitionBetween : copy.liveHeat}
+			<div className={styles.hero}>
+				<header className={styles.header}>
+					<h1 className={styles.wordmark}>
+						<Wordmark />
+					</h1>
+					<p className={styles.tagline}>{copy.appTagline}</p>
+					<div className={styles.ways}>
+						<Link to="/play" className={styles.play}>
+							Play now
+						</Link>
+						<span className={styles.or}>or in a terminal</span>
+						<CopyCommand />
+					</div>
+					<p className={styles.status}>
+						<span className={styles.online}>{g.online}</span> {copy.presenceOnline({ count: p.online })} ·{" "}
+						{copy.presenceAtSea({ count: p.atSea })}
 					</p>
-				</Panel>
-			) : (
-				<Panel title={copy.boardEnemy} className={styles.board}>
-					<Sea />
-				</Panel>
-			)}
+				</header>
 
-			<p className={styles.status}>
-				<span className={styles.online}>{g.online}</span> {copy.presenceOnline({ count: p.online })} ·{" "}
-				<span className={styles.atSea}>{g.atSea}</span> {copy.presenceAtSea({ count: p.atSea })}
-			</p>
-
-			<div className={styles.ways}>
-				<Link to="/play" className={styles.play}>
-					{g.pointer} Play in the browser
-				</Link>
-				<CopyCommand />
+				{show ? (
+					<Panel title={copy.liveExhibitionTitle} className={styles.board}>
+						<Board
+							label={copy.liveExhibitionTitle}
+							look={watchLook(show, heatBoard(show) ?? opp(show), true)}
+						/>
+						<p className={styles.caption}>
+							{show.s.seats[0].label} vs {show.s.seats[1].label}
+						</p>
+						<p className={styles.caption}>
+							{show.s.phase === "finished"
+								? copy.liveExhibitionBetween
+								: copy.liveHeat({ name: show.s.seats[heatBoard(show) ?? opp(show)].label })}
+						</p>
+					</Panel>
+				) : (
+					<Panel title={copy.boardEnemy} className={styles.board}>
+						<Sea />
+					</Panel>
+				)}
 			</div>
 
 			<div className={styles.live}>

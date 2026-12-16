@@ -138,9 +138,9 @@ func TestGuestPlaysABotOverSSH(t *testing.T) {
 	press(up, up)
 	waitFor(t, out, "▸ Dinghy")
 	press(enter)
-	waitFor(t, out, "YOUR FLEET")
+	waitFor(t, out, "Your fleet")
 	press("a")
-	waitFor(t, out, "ENEMY WATERS")
+	waitFor(t, out, "Enemy waters")
 	for range 9 { // aim starts mid-board: go to A1
 		press(up, left)
 	}
@@ -201,7 +201,7 @@ sweep:
 		b, err := s.CombinedOutput(cmd)
 		return string(b), err
 	}
-	if o, err := run("top salvo"); err != nil || !strings.Contains(o, "LEADERBOARD · SALVO") {
+	if o, err := run("top salvo"); err != nil || !strings.Contains(o, "Leaderboard · Salvo") {
 		t.Fatalf("top: %v %q", err, o)
 	}
 	o, err := run("stats KESTREL --json")

@@ -37,6 +37,18 @@ type section struct {
 
 // panel draws a rounded box w cells wide around body lines, with the title
 // in mist caps on the top border (design/screens.md: Panels).
+// wordmark is the logo: battle·ssh·ip, the ssh in the brand colour, the
+// same as on the web.
+func (t Theme) wordmark() string {
+	name := design.Copy.AppName()
+	i := strings.Index(name, "ssh")
+	if i < 0 {
+		return t.Fg(design.Sonar).Bold(true).Render(name)
+	}
+	plain := t.Fg(design.Foam).Bold(true)
+	return plain.Render(name[:i]) + t.Fg(design.Sonar).Bold(true).Render("ssh") + plain.Render(name[i+3:])
+}
+
 func (t Theme) panel(title string, body []string, w int) block {
 	return t.panels(w, section{title, body})
 }
@@ -49,7 +61,7 @@ func (t Theme) panels(w int, secs ...section) block {
 		out := border.Render(left + b.Horizontal)
 		used := 2
 		if title != "" {
-			c := " " + strings.ToUpper(title) + " "
+			c := " " + title + " "
 			out += t.Fg(design.Mist).Render(c)
 			used += lipgloss.Width(c)
 		}

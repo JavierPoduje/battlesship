@@ -3,13 +3,13 @@
 	margin: 0;
 	padding: 0;
 	display: grid;
-	gap: 0.25lh;
+	gap: 0.5rem;
 }
 
 .list li {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0 1ch;
+	gap: 0 0.5rem;
 }
 
 .list a {
@@ -28,5 +28,15 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
-	gap: 0.5ch 1ch;
+	gap: 0.5rem;
+}
+
+/* Emotes are small chips in one row, not menu rows. */
+.emotes button {
+	display: inline-block;
+	width: auto;
+	padding: 0.25rem 0.75rem;
+	border: 1px solid var(--color-grid);
+	border-radius: 0.5rem;
+	font-size: 0.875rem;
 }
