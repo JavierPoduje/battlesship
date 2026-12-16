@@ -26,7 +26,7 @@ func TestMetricsMatchPresence(t *testing.T) {
 	h.Connect(proto.Identity{ID: "guest:c", Label: "c", Guest: true}, "web", sink{})
 	srv := httptest.NewServer(Metrics(h))
 	defer srv.Close()
-	res, err := srv.Client().Get(srv.URL)
+	res, err := srv.Client().Get(srv.URL + "/metrics")
 	if err != nil {
 		t.Fatal(err)
 	}

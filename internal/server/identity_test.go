@@ -68,6 +68,9 @@ func pubKey(t *testing.T) (line, fp string) {
 }
 
 func TestIdentityOverHTTP(t *testing.T) {
+	old := tightRate
+	tightRate = looseRate // every request here comes from one test IP
+	t.Cleanup(func() { tightRate = old })
 	ctx := context.Background()
 	st := store.NewMemory()
 	keyLine, keyFP := pubKey(t)

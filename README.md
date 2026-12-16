@@ -6,14 +6,15 @@ same match, same ratings, either side on either client.</p>
 
 ---
 
-> **Status: Phase 7 of 9, playable in the terminal and the browser.** Play a
+> **Status: Phase 8 of 9, playable in the terminal and the browser.** Play a
 > bot or a friend from either side, ranked or not. Your SSH key is your login;
 > it signs browsers in too (`ssh battlesship.com login CODE`, or `w` in the
 > menu for a QR code). Leaderboards, profiles with shot and placement
 > heatmaps, and replays of every finished game work on both clients. You can
 > watch live games (the home page always shows Kraken vs Sonar with Kraken's
 > odds shaded in), follow the results ticker, and send quick emotes (`1`–`5`).
-> Replay and profile links unfurl into board images. The full plan is in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+> Replay and profile links unfurl into board images. [/status](https://battlesship.com/status)
+> shows what is running. The full plan is in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 The test that proves the idea is
 [`web/e2e/play.spec.ts` › cross-client](web/e2e/play.spec.ts): a browser opens a
@@ -29,6 +30,7 @@ ssh battlesship.com login K7Q-2MX  # sign in the browser showing that code
 ssh battlesship.com top --json | jq  # the leaderboard (classic or salvo)
 ssh battlesship.com stats kestrel    # a captain's record
 ssh battlesship.com replay ID        # step through a finished game
+ssh battlesship.com report NAME why  # report a captain to the admins
 ```
 
 <p align="center"><img src="docs/img/web-splash.png" alt="The battlesship web client: a sonar ping rippling across an empty 10×10 sea" width="720"></p>
@@ -116,6 +118,46 @@ docs/adr/         architecture decision records
 - CI: generated-file freshness, golangci-lint, govulncheck, Biome, `tsc`, the
   Docker image build. Web dependencies must be at least 24 hours old
   (`web/pnpm-workspace.yaml`).
+
+## Load test
+
+`cmd/swarm` connects real clients to a running server: browsers over
+WebSocket that queue, get paired and play whole games with Sonar's logic (a
+move every 0.3–0.9 s), and terminals over SSH sitting in the menu. Latency is
+measured at the client, from sending a shot to receiving its result, so it
+includes the Postgres commit every move makes.
+
+```
+PER_IP_LIMITS=off GOMAXPROCS=1 GOMEMLIMIT=400MiB SSH_MAX_TOTAL=300 \
+  DATABASE_URL=postgres://… go run ./cmd/battlesship &
+go run ./cmd/swarm -ws 1500 -ssh-n 150 -ramp 30s -hold 90s -pid $!
+```
+
+Measured on 2026-12-16 with the server held to one core and the
+production memory limit (an Apple M-series core, local Postgres 17; a
+Fly shared CPU is slower, and Neon is a network hop away):
+
+| Load | Games at once | Moves | p50 | p99 | Server |
+|---|---|---|---|---|---|
+| 2,500 browsers | 1,250 | ~2,000/s | 2 ms | 272 ms (most 5-s windows 40–140 ms) | 35–48% of a core, ~400 MB |
+| 1,500 browsers + 150 terminals | 750 | ~1,200/s | 2 ms | 80 ms | 27–41% of a core, ~405 MB |
+| 2,000 browsers + 300 terminals | 1,000 | ~1,600/s | 5 ms | 910 ms | ~90% of a core, ~590 MB: over the machine |
+
+**The plan's target, 5,000 clients with half on SSH on the 512 MB machine,
+is not met.** Browsers are cheap (about 0.15 MB of the process each, most of it the live
+game); a terminal costs about 1 MB, nearly all of it Bubble Tea's screen
+buffers (`ultraviolet.NewBuffer`, a full grid of styled cells per frame).
+2,500 terminals would need about 2.5 GB. Production therefore caps terminals
+at 150 (`SSH_MAX_TOTAL`): the next one is refused at connect instead of
+running the machine out of memory and ending every game on it. Raising the
+cap means a bigger machine.
+
+What the load test changed: terminals in the menu no longer redraw on every
+clock tick, presence and results are sent only when they change and in one
+batch every two seconds, terminals get those batches spread over 1.5 s
+instead of all redrawing at once (that burst was the p99), and the database
+pool is 20 connections instead of one per CPU (4 on a one-CPU machine, with
+a transaction per move).
 
 ## License
 

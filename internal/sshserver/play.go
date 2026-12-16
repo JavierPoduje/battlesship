@@ -48,6 +48,12 @@ type relay struct {
 	drop func()
 }
 
+// kickGrace lets a kicked player read why before the session ends.
+const kickGrace = 2 * time.Second
+
+// Close ends the session shortly, after the reason has been shown.
+func (r *relay) Close() { time.AfterFunc(kickGrace, func() { r.once.Do(r.drop) }) }
+
 func (r *relay) Send(e proto.Envelope) {
 	select {
 	case r.ch <- e:
@@ -146,7 +152,7 @@ func (s *Server) play(sess ssh.Session, args []string, next ssh.Handler) {
 	bubbletea.MiddlewareWithProgramHandler(func(sess ssh.Session) *tea.Program {
 		program = tea.NewProgram(tui.New(opts), bubbletea.MakeOptions(sess)...)
 		r.drop = func() {
-			s.log.Warn("client too slow, closing", "player", id.ID)
+			s.log.Warn("closing session (too slow, or kicked)", "player", id.ID)
 			program.Quit()
 		}
 		go func() { // the only goroutine that feeds the program server messages

@@ -85,7 +85,17 @@ func Migrate(ctx context.Context, url string) error {
 
 // Open connects the pool (the pooled URL in production).
 func Open(ctx context.Context, url string) (*Postgres, error) {
-	pool, err := pgxpool.New(ctx, url)
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return nil, err
+	}
+	// Every move is a transaction. pgx's default (one connection per CPU, at
+	// least 4) queues moves on a 1-CPU machine; Neon's pooler takes many
+	// more. A pool_max_conns in the URL still wins.
+	if !strings.Contains(url, "pool_max_conns") {
+		cfg.MaxConns = 20
+	}
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -98,6 +108,9 @@ func Open(ctx context.Context, url string) (*Postgres, error) {
 
 // Close closes the pool.
 func (s *Postgres) Close() { s.pool.Close() }
+
+// Ping checks the database answers, for the status page.
+func (s *Postgres) Ping(ctx context.Context) error { return s.pool.Ping(ctx) }
 
 // CreateAccount makes an account (auth arrives in Phase 5; tests and the
 // simulator need accounts now).

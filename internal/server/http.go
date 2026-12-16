@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/JavierPoduje/battlesship/internal/hub"
+	"github.com/JavierPoduje/battlesship/internal/proto"
 )
 
 // Config holds what the HTTP server needs.
@@ -30,6 +31,8 @@ type Config struct {
 	PublicURL string
 	// Stats serves leaderboards, profiles and replays; nil: none.
 	Stats Stats
+	// NoPerIPLimits turns off rate limiting, for tests from one machine.
+	NoPerIPLimits bool
 }
 
 // Server is the HTTP server.
@@ -63,19 +66,28 @@ func New(cfg Config) *Server {
 		statsRoutes(mux, cfg.Stats, log)
 		ogRoutes(mux, cfg.Stats, log)
 	}
+	var presence func() proto.Presence
 	if cfg.Hub != nil {
 		mux.Handle("GET /ws", wsHandler(cfg.Hub, id.wsIdentity))
+		presence = cfg.Hub.Presence
 	}
+	var ping func(context.Context) error
+	if p, ok := cfg.Stats.(interface{ Ping(context.Context) error }); ok {
+		ping = p.Ping
+	}
+	statusRoute(mux, cfg.Version, ping, presence)
 	mux.Handle("GET /", spa(cfg.Static, cfg.PublicURL))
 
 	return &Server{
 		log: log,
 		http: &http.Server{
 			Addr:              cfg.Addr,
-			Handler:           securityHeaders(logRequests(log, mux)),
+			Handler:           securityHeaders(logRequests(log, rateLimit(mux, cfg.NoPerIPLimits))),
 			ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout:       15 * time.Second,
 			IdleTimeout:       120 * time.Second,
+			// Handler panics are logged here; error level reaches Sentry.
+			ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelError),
 		},
 	}
 }

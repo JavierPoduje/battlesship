@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/JavierPoduje/battlesship/internal/game"
 	"github.com/JavierPoduje/battlesship/internal/match"
@@ -49,5 +50,24 @@ func statsRoutes(mux *http.ServeMux, st Stats, log interface{ Error(string, ...a
 	mux.HandleFunc("GET /api/v1/games/{id}", func(w http.ResponseWriter, r *http.Request) {
 		g, err := st.Replay(r.Context(), r.PathValue("id"))
 		answer(w, g, err)
+	})
+}
+
+// statusRoute serves /api/v1/status. The database is checked live with a
+// short timeout, so a slow database shows as down rather than hanging.
+func statusRoute(mux *http.ServeMux, version string, ping func(context.Context) error, presence func() proto.Presence) {
+	started := time.Now()
+	mux.HandleFunc("GET /api/v1/status", func(w http.ResponseWriter, r *http.Request) {
+		st := proto.Status{Version: version, Up: int64(time.Since(started).Seconds()), Database: true}
+		if ping != nil {
+			ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+			st.Database = ping(ctx) == nil
+			cancel()
+		}
+		if presence != nil {
+			st.Players = presence()
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, st)
 	})
 }

@@ -133,6 +133,8 @@ func TestTickerAndEmotes(t *testing.T) {
 	settle(h)
 	send(h, b, proto.Resign{})
 	run(t, h, clk)
+	h.broadcast() // results go out with the next broadcast, batched
+	h.broadcast() // and only once
 	var items []proto.TickerItem
 	for _, m := range watcher.all("ticker") {
 		items = append(items, m.(proto.Ticker).Items...)

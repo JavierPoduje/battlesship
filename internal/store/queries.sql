@@ -165,3 +165,22 @@ ORDER BY ended_at DESC LIMIT $2;
 
 -- name: EventsOf :many
 SELECT match_id, payload FROM match_events WHERE match_id = ANY(sqlc.arg(ids)::text[]) ORDER BY match_id, seq;
+
+-- name: IsAdmin :one
+SELECT is_admin FROM accounts WHERE id = $1 AND deleted_at IS NULL AND banned_at IS NULL;
+
+-- name: SetBanned :one
+UPDATE accounts SET banned_at = CASE WHEN sqlc.arg(banned)::bool THEN now() END
+WHERE handle = $1 AND deleted_at IS NULL
+RETURNING id;
+
+-- name: InsertReport :exec
+INSERT INTO reports (reporter, target_account, reason) VALUES ($1, $2, $3);
+
+-- name: OpenReports :many
+SELECT r.id, coalesce(rp.handle::text, '')::text AS reporter, t.handle::text AS target, r.reason, r.created_at
+FROM reports r JOIN accounts t ON t.id = r.target_account LEFT JOIN accounts rp ON rp.id = r.reporter
+WHERE r.resolved_at IS NULL ORDER BY r.created_at;
+
+-- name: ResolveReport :execrows
+UPDATE reports SET resolved_at = now() WHERE id = $1 AND resolved_at IS NULL;
