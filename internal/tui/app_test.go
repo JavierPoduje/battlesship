@@ -375,6 +375,23 @@ func TestFinishedVerifiesTheFleet(t *testing.T) {
 	}
 }
 
+// The exhibition is never saved, so its end offers no replay link.
+func TestExhibitionEndHasNoReplay(t *testing.T) {
+	f := newFixture(game.Classic, true).place().shots(400)
+	a := app(false, &sent{}, f.now)
+	feed(a, f.snapshot(0))
+	if !strings.Contains(view(a, 100, 40, false), "replay:") {
+		t.Fatal("a saved game lost its replay link")
+	}
+	s := f.snapshot(0)
+	s.Exhibition = true
+	b := app(false, &sent{}, f.now)
+	feed(b, s)
+	if strings.Contains(view(b, 100, 40, false), "replay:") {
+		t.Fatal("the exhibition offers a replay")
+	}
+}
+
 // The full Bubble Tea loop: start, render the menu, quit on q.
 func TestProgramQuits(t *testing.T) {
 	tm := teatest.NewTestModel(t, app(true, &sent{}, t0), teatest.WithInitialTermSize(80, 24))
