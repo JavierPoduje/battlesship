@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -31,16 +32,20 @@ import (
 var version = "dev"
 
 func main() {
-	if err := run(); err != nil {
+	log, flush := newLogger()
+	slog.SetDefault(log)
+	err := run(log)
+	if err != nil {
+		log.Error("battlesship stopped", "err", err)
+	}
+	flush()
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "battlesship:", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
-	log := newLogger()
-	slog.SetDefault(log)
-
+func run(log *slog.Logger) error {
 	hostKey, err := hostKeyPEM()
 	if err != nil {
 		return err
@@ -70,6 +75,12 @@ func run() error {
 		Accounts:    st,
 		PublicURL:   publicURL,
 		Stats:       st,
+		Moderation:  st,
+		// Each terminal costs ~1 MB of renderer buffers: the cap keeps a
+		// full house from running the machine out of memory.
+		MaxTotal: envInt("SSH_MAX_TOTAL", 0),
+		// Only for load tests from one machine; never set in production.
+		NoPerIPLimits: os.Getenv("PER_IP_LIMITS") == "off",
 	})
 	if err != nil {
 		return err
@@ -83,6 +94,8 @@ func run() error {
 		Accounts:  st,
 		Stats:     st,
 		PublicURL: publicURL,
+		// Only for load and e2e tests from one machine; never in production.
+		NoPerIPLimits: os.Getenv("PER_IP_LIMITS") == "off",
 		// Sign-in with GitHub is on when its OAuth app is configured. The
 		// endpoint overrides exist for the e2e test's fake GitHub.
 		GitHub: server.GitHub{
@@ -126,6 +139,7 @@ type accountStore interface {
 	sshserver.Accounts
 	server.Accounts
 	server.Stats
+	sshserver.Moderation
 }
 
 func openStore(ctx context.Context, log *slog.Logger) (accountStore, func(), error) {
@@ -159,12 +173,27 @@ func hostKeyPEM() ([]byte, error) {
 	return pem, nil
 }
 
-func newLogger() *slog.Logger {
+// newLogger writes to stdout and, when SENTRY_DSN is set, sends error lines
+// to Sentry; call the returned func before exiting.
+func newLogger() (*slog.Logger, func()) {
 	opts := &slog.HandlerOptions{Level: slog.LevelInfo}
+	var h slog.Handler = slog.NewTextHandler(os.Stdout, opts)
 	if os.Getenv("LOG_FORMAT") == "json" {
-		return slog.New(slog.NewJSONHandler(os.Stdout, opts))
+		h = slog.NewJSONHandler(os.Stdout, opts)
 	}
-	return slog.New(slog.NewTextHandler(os.Stdout, opts))
+	h, flush, err := obs.Sentry(os.Getenv("SENTRY_DSN"), version, h)
+	log := slog.New(h)
+	if err != nil {
+		log.Warn("error reporting off", "err", err)
+	}
+	return log, flush
+}
+
+func envInt(key string, fallback int) int {
+	if n, err := strconv.Atoi(os.Getenv(key)); err == nil && n > 0 {
+		return n
+	}
+	return fallback
 }
 
 func env(key, fallback string) string {

@@ -59,7 +59,7 @@ func (m *Memory) AccountByKey(_ context.Context, fingerprint string) (id, handle
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	k, ok := m.keys[fingerprint]
-	if !ok {
+	if !ok || m.banned[k.account] {
 		return "", "", false, nil
 	}
 	now := time.Now()
@@ -98,7 +98,7 @@ func (m *Memory) AccountByGitHub(_ context.Context, githubID int64) (id, handle 
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, a := range m.accounts {
-		if a.GitHubID == githubID {
+		if a.GitHubID == githubID && !m.banned[a.ID] {
 			return a.ID, a.Handle, true, nil
 		}
 	}
@@ -203,7 +203,7 @@ func (m *Memory) SessionAccount(_ context.Context, hash []byte) (id, handle stri
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	s, ok := m.sessions[string(hash)]
-	if !ok || time.Now().After(s.expires) || m.accounts[s.account] == nil {
+	if !ok || time.Now().After(s.expires) || m.accounts[s.account] == nil || m.banned[s.account] {
 		return "", "", false, nil
 	}
 	s.LastSeen = time.Now()

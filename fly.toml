@@ -13,6 +13,10 @@ kill_timeout = "30s"
   SSH_ADDR = ":2222"
   LOG_FORMAT = "json"
   PUBLIC_URL = "https://battlesship.com"
+  # 512 MB machine: GC hard before the kernel kills us, and cap terminals
+  # (~1 MB each) so a full house refuses newcomers instead (README, load test).
+  GOMEMLIMIT = "400MiB"
+  SSH_MAX_TOTAL = "150"
 
 # HTTPS. Fly terminates TLS and forwards plain HTTP to :8080.
 [http_service]

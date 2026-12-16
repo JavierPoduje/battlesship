@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"time"
 
 	"github.com/JavierPoduje/battlesship/internal/match"
 	"github.com/JavierPoduje/battlesship/internal/proto"
@@ -13,23 +14,43 @@ import (
 // lobbySize caps the live games list.
 const lobbySize = 20
 
-// broadcast sends presence, and the live games list if it changed, to
-// every client. Run calls it every two seconds.
+// broadcast sends presence and the live games list, when they changed, to
+// every client, plus the results since the last call. Only what changed is
+// sent: each message makes every terminal redraw. Run calls it every two
+// seconds.
 func (h *Hub) broadcast() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	envs := []proto.Envelope{proto.Encode(0, h.presenceLocked())}
+	var envs []proto.Envelope
+	if p := h.presenceLocked(); p != h.sentPresence {
+		h.sentPresence = p
+		envs = append(envs, proto.Encode(0, p))
+	}
+	if len(h.tickerNew) > 0 {
+		envs = append(envs, proto.Encode(0, proto.Ticker{Items: h.tickerNew}))
+		h.tickerNew = nil
+	}
 	lobby := h.lobbyLocked()
 	if b, _ := json.Marshal(lobby); string(b) != h.lobby {
 		h.lobby = string(b)
 		envs = append(envs, proto.Encode(0, lobby))
 	}
+	if len(envs) == 0 {
+		return
+	}
 	for s := range h.sessions {
-		if s.Kind == "bot" {
-			continue
-		}
-		for _, env := range envs {
-			s.Send(env)
+		switch {
+		case s.Kind == "bot":
+		case s.spread > 0:
+			h.opt.Clock.AfterFunc(s.spread, func() {
+				for _, env := range envs {
+					s.Send(env)
+				}
+			})
+		default:
+			for _, env := range envs {
+				s.Send(env)
+			}
 		}
 	}
 }
@@ -111,4 +132,53 @@ func (h *Hub) Finished() map[string]int {
 		out[k] = v
 	}
 	return out
+}
+
+// ConnInfo is one connected client, for the admin view.
+type ConnInfo struct {
+	Player string
+	Label  string
+	Kind   string
+	Since  time.Time
+	Match  string
+	Seat   int
+}
+
+// Conns lists the connected people (no bots), oldest first.
+func (h *Hub) Conns() []ConnInfo {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	out := []ConnInfo{}
+	for s := range h.sessions {
+		if s.Kind == "bot" {
+			continue
+		}
+		c := ConnInfo{Player: s.ID.ID, Label: s.ID.Label, Kind: s.Kind, Since: s.since, Seat: s.seat}
+		if s.actor != nil {
+			c.Match = s.actor.ID()
+		}
+		out = append(out, c)
+	}
+	slices.SortFunc(out, func(a, b ConnInfo) int { return a.Since.Compare(b.Since) })
+	return out
+}
+
+// Kick tells every session of player why and closes the ones whose
+// connection can be closed (ws and ssh can; bots never are kicked).
+func (h *Hub) Kick(player, code, msg string) int {
+	h.mu.Lock()
+	var kicked []*Session
+	for s := range h.sessions {
+		if s.ID.ID == player && s.Kind != "bot" {
+			kicked = append(kicked, s)
+		}
+	}
+	h.mu.Unlock()
+	for _, s := range kicked {
+		s.Send(proto.Encode(0, proto.Error{Code: code, Message: msg}))
+		if c, ok := s.conn.(interface{ Close() }); ok {
+			c.Close()
+		}
+	}
+	return len(kicked)
 }

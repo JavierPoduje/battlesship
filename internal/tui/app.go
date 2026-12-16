@@ -80,6 +80,12 @@ type App struct {
 	presence proto.Presence
 	flash    string
 
+	// The last frame, reused when a tick changes nothing on screen: a
+	// terminal idling in the menu then costs no render (see the README's
+	// load test; renders are what a busy server spends its CPU on).
+	frameText string
+	idle      bool
+
 	sel     int    // menu selection
 	mode    string // classic | salvo
 	tc      string // 2+1 | 5+3
@@ -140,6 +146,8 @@ func (a *App) big() bool {
 
 // Update handles input, server messages and ticks.
 func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	_, tick := msg.(tickMsg)
+	a.idle = tick && !a.timed()
 	switch msg := msg.(type) {
 	case tea.ColorProfileMsg:
 		a.theme = NewTheme(msg.Profile, a.opts.ASCII)
@@ -443,21 +451,32 @@ func (a *App) mouse(m tea.Mouse) {
 // ---- view ----
 
 // View renders the current screen centered over the abyss.
+// timed reports whether the screen shows time passing (clocks, the
+// queue's sonar), so each tick must redraw it.
+func (a *App) timed() bool { return a.screen == scrQueue || a.screen == scrMatch }
+
+// View draws the screen, or reuses the last frame on an idle tick.
 func (a *App) View() tea.View {
 	t := a.theme
 	var content string
-	if a.w > 0 && (a.w < design.LayoutMinCols || a.h < design.LayoutMinRows) {
+	switch {
+	case a.idle && a.frameText != "":
+		content = a.frameText
+	case a.w > 0 && (a.w < design.LayoutMinCols || a.h < design.LayoutMinRows):
 		content = t.Fg(design.Foam).Render(design.Copy.TermTooSmall(
 			strconv.Itoa(design.LayoutMinCols), strconv.Itoa(design.LayoutMinRows),
 			strconv.Itoa(a.w), strconv.Itoa(a.h)))
 		if a.w > 0 {
 			content = lipgloss.Place(a.w, a.h, lipgloss.Center, lipgloss.Center, content)
 		}
-	} else {
+	default:
 		content = a.render()
 	}
-	if a.opts.ASCII {
-		content = asciiText.Replace(content)
+	if !a.idle || a.frameText == "" {
+		if a.opts.ASCII {
+			content = asciiText.Replace(content)
+		}
+		a.frameText = content
 	}
 	v := tea.NewView(content)
 	v.AltScreen = true

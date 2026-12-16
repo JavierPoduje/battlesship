@@ -598,6 +598,21 @@ func (q *Queries) InsertRatingHistory(ctx context.Context, arg InsertRatingHisto
 	return err
 }
 
+const insertReport = `-- name: InsertReport :exec
+INSERT INTO reports (reporter, target_account, reason) VALUES ($1, $2, $3)
+`
+
+type InsertReportParams struct {
+	Reporter      pgtype.UUID
+	TargetAccount pgtype.UUID
+	Reason        string
+}
+
+func (q *Queries) InsertReport(ctx context.Context, arg InsertReportParams) error {
+	_, err := q.db.Exec(ctx, insertReport, arg.Reporter, arg.TargetAccount, arg.Reason)
+	return err
+}
+
 const insertSession = `-- name: InsertSession :exec
 INSERT INTO web_sessions (id_hash, account_id, expires_at, user_agent) VALUES ($1, $2, $3, $4)
 `
@@ -617,6 +632,17 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 		arg.UserAgent,
 	)
 	return err
+}
+
+const isAdmin = `-- name: IsAdmin :one
+SELECT is_admin FROM accounts WHERE id = $1 AND deleted_at IS NULL AND banned_at IS NULL
+`
+
+func (q *Queries) IsAdmin(ctx context.Context, id pgtype.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, isAdmin, id)
+	var is_admin bool
+	err := row.Scan(&is_admin)
+	return is_admin, err
 }
 
 const keyOwner = `-- name: KeyOwner :one
@@ -776,6 +802,46 @@ func (q *Queries) MatchEvents(ctx context.Context, matchID string) ([][]byte, er
 	return items, nil
 }
 
+const openReports = `-- name: OpenReports :many
+SELECT r.id, coalesce(rp.handle::text, '')::text AS reporter, t.handle::text AS target, r.reason, r.created_at
+FROM reports r JOIN accounts t ON t.id = r.target_account LEFT JOIN accounts rp ON rp.id = r.reporter
+WHERE r.resolved_at IS NULL ORDER BY r.created_at
+`
+
+type OpenReportsRow struct {
+	ID        int64
+	Reporter  string
+	Target    string
+	Reason    string
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) OpenReports(ctx context.Context) ([]OpenReportsRow, error) {
+	rows, err := q.db.Query(ctx, openReports)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OpenReportsRow
+	for rows.Next() {
+		var i OpenReportsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Reporter,
+			&i.Target,
+			&i.Reason,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const pairGames = `-- name: PairGames :one
 SELECT count(*) FROM matches
 WHERE rated AND status = 'finished' AND ended_at > $1
@@ -894,6 +960,18 @@ func (q *Queries) Rename(ctx context.Context, arg RenameParams) error {
 	return err
 }
 
+const resolveReport = `-- name: ResolveReport :execrows
+UPDATE reports SET resolved_at = now() WHERE id = $1 AND resolved_at IS NULL
+`
+
+func (q *Queries) ResolveReport(ctx context.Context, id int64) (int64, error) {
+	result, err := q.db.Exec(ctx, resolveReport, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const saveRating = `-- name: SaveRating :exec
 UPDATE ratings
 SET rating = $3, rd = $4, vol = $5, games = games + 1,
@@ -980,6 +1058,24 @@ func (q *Queries) Sessions(ctx context.Context, accountID pgtype.UUID) ([]Sessio
 		return nil, err
 	}
 	return items, nil
+}
+
+const setBanned = `-- name: SetBanned :one
+UPDATE accounts SET banned_at = CASE WHEN $2::bool THEN now() END
+WHERE handle = $1 AND deleted_at IS NULL
+RETURNING id
+`
+
+type SetBannedParams struct {
+	Handle string
+	Banned bool
+}
+
+func (q *Queries) SetBanned(ctx context.Context, arg SetBannedParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, setBanned, arg.Handle, arg.Banned)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const setEventPayload = `-- name: SetEventPayload :exec

@@ -35,7 +35,10 @@ type Config struct {
 	Version     string
 	MaxPerIP    int
 	MaxTotal    int
-	Logger      *slog.Logger
+	// NoPerIPLimits lifts the per-address caps, for load tests from one
+	// machine (PER_IP_LIMITS=off). The total cap stays.
+	NoPerIPLimits bool
+	Logger        *slog.Logger
 	// Hub is where sessions play; nil serves the TUI unconnected (tests).
 	Hub *hub.Hub
 	// Accounts links SSH keys to callsigns; nil means everyone is a guest.
@@ -44,7 +47,12 @@ type Config struct {
 	PublicURL string
 	// Stats serves the leaderboard, profiles and replays; nil: none.
 	Stats Stats
+	// Moderation backs `report` and `admin`; nil turns both off.
+	Moderation Moderation
 }
+
+// sessionRate is how fast one IP may open sessions after a burst of 10.
+var sessionRate = rate.Every(time.Second)
 
 // Server wraps the Wish server with battlesship's middleware.
 type Server struct {
@@ -64,6 +72,10 @@ func New(cfg Config) (*Server, error) {
 	}
 	if cfg.Logger == nil {
 		cfg.Logger = slog.Default()
+	}
+	perIPRate := sessionRate
+	if cfg.NoPerIPLimits {
+		cfg.MaxPerIP, perIPRate = cfg.MaxTotal, rate.Inf
 	}
 	s := &Server{cfg: cfg, limiter: newConnLimiter(cfg.MaxPerIP, cfg.MaxTotal), log: cfg.Logger.With("component", "ssh")}
 
@@ -91,9 +103,9 @@ func New(cfg Config) (*Server, error) {
 		// Middleware runs last-to-first: recover wraps everything.
 		wish.WithMiddleware(
 			s.route(),
-			ratelimiter.Middleware(ratelimiter.NewRateLimiter(rate.Every(time.Second), 10, 10_000)),
+			ratelimiter.Middleware(ratelimiter.NewRateLimiter(perIPRate, 10, 10_000)),
 			s.logSessions(),
-			recover.Middleware(),
+			recover.MiddlewareWithLogger(slog.NewLogLogger(s.log.Handler(), slog.LevelError)),
 		),
 	)
 	if err != nil {
@@ -181,6 +193,21 @@ func (s *Server) command(sess ssh.Session, args []string) {
 			_ = sess.Exit(1)
 			return
 		}
+	case "report", "admin":
+		run := s.report
+		if name == "admin" {
+			run = s.admin
+		}
+		if err := run(sess, args); err != nil {
+			if errors.Is(err, errNotAdmin) {
+				wish.Errorln(sess, fmt.Sprintf("unknown command %q\n\n%s", name, help()))
+				_ = sess.Exit(2)
+				return
+			}
+			wish.Errorln(sess, err.Error())
+			_ = sess.Exit(1)
+			return
+		}
 	case "", "help":
 		wish.Println(sess, help())
 	default:
@@ -203,6 +230,7 @@ func help() string {
 		"  " + design.Copy.AppSshCommand() + " top [classic|salvo] [--json]   the leaderboard",
 		"  " + design.Copy.AppSshCommand() + " stats NAME [--json]            a captain's record",
 		"  " + design.Copy.AppSshCommand() + " login CODE sign in a browser (the code is on battlesship.com/signin)",
+		"  " + design.Copy.AppSshCommand() + " report NAME REASON  report a captain to the admins",
 		"  " + design.Copy.AppSshCommand() + " version    print the server version",
 		"  " + design.Copy.AppSshCommand() + " help       this message",
 	}, "\n")

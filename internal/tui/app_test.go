@@ -572,3 +572,25 @@ func TestLive(t *testing.T) {
 		t.Fatalf("emote not shown:\n%s", v)
 	}
 }
+
+// A tick on a screen without clocks reuses the last frame instead of
+// rendering again; a server message renders afresh.
+func TestIdleTickReusesTheFrame(t *testing.T) {
+	a := app(false, &sent{}, t0)
+	first := a.View().Content
+	a.frameText = "sentinel" // a fresh render would overwrite it
+	a.Update(tickMsg(t0))
+	if got := a.View().Content; got != "sentinel" {
+		t.Fatal("an idle tick rendered the menu again")
+	}
+	feed(a, proto.Presence{Online: 7})
+	if got := a.View().Content; got == "sentinel" || got == first {
+		t.Fatal("a server message did not redraw")
+	}
+	a.screen = scrQueue
+	a.frameText = "sentinel"
+	a.Update(tickMsg(t0))
+	if a.View().Content == "sentinel" {
+		t.Fatal("the queue's clock did not move")
+	}
+}

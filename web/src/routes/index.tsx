@@ -69,7 +69,9 @@ function Splash() {
 				</Panel>
 			</div>
 
-			<footer className={styles.footer}>{copy.appNotAffiliated}</footer>
+			<footer className={styles.footer}>
+				{copy.appNotAffiliated} · <Link to="/status">{copy.statusLink}</Link>
+			</footer>
 		</main>
 	);
 }

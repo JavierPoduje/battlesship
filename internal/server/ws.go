@@ -49,6 +49,9 @@ func webGuest(w http.ResponseWriter, r *http.Request) proto.Identity {
 	return proto.Identity{ID: "guest:web:" + token, Label: fmt.Sprintf("guest-%04d", n%10000), Guest: true}
 }
 
+// kickGrace lets a kicked client read why before its connection closes.
+const kickGrace = 2 * time.Second
+
 // wsConn is the hub's view of one browser. Send never blocks the match: a
 // browser that falls wsDepth messages behind is closed and resumes on
 // reconnect.
@@ -65,6 +68,9 @@ func (c *wsConn) Send(e proto.Envelope) {
 		c.once.Do(c.cancel)
 	}
 }
+
+// Close ends the connection shortly, after the reason has been written.
+func (c *wsConn) Close() { time.AfterFunc(kickGrace, func() { c.once.Do(c.cancel) }) }
 
 func wsHandler(h *hub.Hub, identify func(http.ResponseWriter, *http.Request) proto.Identity) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
