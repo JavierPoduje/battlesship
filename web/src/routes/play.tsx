@@ -106,9 +106,11 @@ function Menu({ st }: { st: State }) {
 							</button>
 							<button
 								type="button"
-								disabled={st.me?.guest}
-								title={st.me?.guest ? "Ranked needs a callsign: sign in first" : undefined}
-								onClick={() => conn.send({ t: "queue.join", d: { mode, tc, ranked: true } })}
+								onClick={() =>
+									st.me?.guest
+										? void go({ to: "/signin", search: { why: "ranked" } })
+										: conn.send({ t: "queue.join", d: { mode, tc, ranked: true } })
+								}
 							>
 								{copy.menuRanked}
 							</button>
@@ -193,6 +195,11 @@ function Menu({ st }: { st: State }) {
 						<kbd>t</kbd> {copy.keysClock}: {tc}
 					</button>
 				</fieldset>
+				<p className={styles.muted}>
+					{mode === "classic" ? copy.menuModeClassic : copy.menuModeSalvo}
+					<br />
+					{copy.menuClockHelp({ tc, min: tc.split("+")[0] ?? "", inc: tc.split("+")[1] ?? "" })}
+				</p>
 			</Panel>
 			<Panel title={copy.menuAtSea} className={styles.side}>
 				<p>

@@ -216,7 +216,7 @@ func (copyTable) ClaimDone(name string) string {
 
 // ClaimIntro is "claim.intro".
 func (copyTable) ClaimIntro() string {
-	return "Your SSH key becomes your login. No password, no email."
+	return "Pick a name. Your SSH key becomes your login: no password, no email."
 }
 
 // ClaimKey is "claim.key".
@@ -226,7 +226,7 @@ func (copyTable) ClaimKey() string {
 
 // ClaimLabel is "claim.label".
 func (copyTable) ClaimLabel() string {
-	return "callsign"
+	return "name"
 }
 
 // ClaimOk is "claim.ok".
@@ -241,7 +241,7 @@ func (copyTable) ClaimRules() string {
 
 // ClaimTitle is "claim.title".
 func (copyTable) ClaimTitle() string {
-	return "CLAIM A CALLSIGN"
+	return "CREATE AN ACCOUNT"
 }
 
 // ConnContinuedTerminal is "conn.continuedTerminal".
@@ -679,6 +679,11 @@ func (copyTable) MenuChooseBot() string {
 	return "PLAY A BOT"
 }
 
+// MenuClockHelp is "menu.clockHelp".
+func (copyTable) MenuClockHelp(tc string, min string, inc string) string {
+	return "Clock " + tc + ": " + min + " min each, +" + inc + " s per turn."
+}
+
 // MenuHelp is "menu.help".
 func (copyTable) MenuHelp() string {
 	return "Help"
@@ -692,6 +697,16 @@ func (copyTable) MenuInQueue(count string) string {
 // MenuLeaderboard is "menu.leaderboard".
 func (copyTable) MenuLeaderboard() string {
 	return "Leaderboard"
+}
+
+// MenuModeClassic is "menu.modeClassic".
+func (copyTable) MenuModeClassic() string {
+	return "Classic: one shot per turn."
+}
+
+// MenuModeSalvo is "menu.modeSalvo".
+func (copyTable) MenuModeSalvo() string {
+	return "Salvo: one shot per ship you still have afloat, fired together."
 }
 
 // MenuPlay is "menu.play".
@@ -712,6 +727,11 @@ func (copyTable) MenuQuickPlay() string {
 // MenuRanked is "menu.ranked".
 func (copyTable) MenuRanked() string {
 	return "Ranked"
+}
+
+// MenuRankedSignIn is "menu.rankedSignIn".
+func (copyTable) MenuRankedSignIn() string {
+	return "Ranked games keep a rating, so they need an account."
 }
 
 // MenuRoom is "menu.room".
@@ -1071,7 +1091,7 @@ func (copyTable) TickerTitle() string {
 
 // TopColumns is "top.columns".
 func (copyTable) TopColumns() string {
-	return "  #  callsign            rating      W      L"
+	return "  #  name                rating      W      L"
 }
 
 // TopEmpty is "top.empty".
@@ -1082,6 +1102,16 @@ func (copyTable) TopEmpty() string {
 // TopTitle is "top.title".
 func (copyTable) TopTitle(pool string) string {
 	return "LEADERBOARD · " + pool
+}
+
+// TurnBannerTheirs is "turn.bannerTheirs".
+func (copyTable) TurnBannerTheirs(name string) string {
+	return name + "'s turn · they are aiming at you"
+}
+
+// TurnBannerYours is "turn.bannerYours".
+func (copyTable) TurnBannerYours() string {
+	return "YOUR TURN · fire at the enemy's waters"
 }
 
 // TurnTheirs is "turn.theirs".
@@ -1096,12 +1126,12 @@ func (copyTable) TurnYours() string {
 
 // YouGuest is "you.guest".
 func (copyTable) YouGuest(name string) string {
-	return name + " · c claim a callsign"
+	return name + " · c create an account"
 }
 
 // YouGuestNoKey is "you.guestNoKey".
 func (copyTable) YouGuestNoKey(name string) string {
-	return name + " · connect with an SSH key to claim a callsign"
+	return name + " · connect with an SSH key to create an account"
 }
 
 // YouUnrated is "you.unrated".

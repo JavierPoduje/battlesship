@@ -21,6 +21,13 @@ type Report struct {
 	Created  time.Time
 }
 
+// MakeAdminByHandle grants admin to a live account. Run from the
+// `battlesship make-admin NAME` command; there is no in-game way to do it.
+func (s *Postgres) MakeAdminByHandle(ctx context.Context, handle string) (bool, error) {
+	n, err := s.q.MakeAdmin(ctx, handle)
+	return n == 1, err
+}
+
 // IsAdmin reports whether an account may run admin commands. A banned or
 // deleted account never may.
 func (s *Postgres) IsAdmin(ctx context.Context, id string) (bool, error) {
