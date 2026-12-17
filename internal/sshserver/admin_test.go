@@ -55,6 +55,7 @@ func TestAdminAndReports(t *testing.T) {
 		}
 		return s
 	}
+	stdin := "" // what the player types after the command
 	run := func(s gossh.Signer, cmd string) string {
 		t.Helper()
 		var c *gossh.Client
@@ -77,6 +78,7 @@ func TestAdminAndReports(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		sess.Stdin = strings.NewReader(stdin)
 		out, _ := sess.CombinedOutput(cmd)
 		return string(out)
 	}
@@ -127,5 +129,25 @@ func TestAdminAndReports(t *testing.T) {
 	}
 	if _, _, ok, _ := st.AccountByKey(ctx, gossh.FingerprintSHA256(bob.PublicKey())); !ok {
 		t.Fatal("unbanned key does not sign in")
+	}
+
+	// `login CODE` signs a browser in only after the player types yes, so a
+	// code someone else sent cannot take the account over unasked.
+	hash := []byte("browser-session-hash")
+	if err := st.CreateLinkCode(ctx, store.LinkCode{Code: "ABC-DEF", Direction: store.WebToSSH, SessionHash: hash, Expires: time.Now().Add(time.Minute)}); err != nil {
+		t.Fatal(err)
+	}
+	if out := run(admin, "login ABC-DEF"); !strings.Contains(out, "full access") || !strings.Contains(out, "cancelled") {
+		t.Fatalf("login without yes: %q", out)
+	}
+	if _, _, ok, _ := st.SessionAccount(ctx, hash); ok {
+		t.Fatal("login signed in without a yes")
+	}
+	stdin = "yes\n"
+	if out := run(admin, "login ABC-DEF"); !strings.Contains(out, "Signed in as ada") {
+		t.Fatalf("login with yes: %q", out)
+	}
+	if _, handle, ok, _ := st.SessionAccount(ctx, hash); !ok || handle != "ada" {
+		t.Fatal("login with yes did not sign in")
 	}
 }

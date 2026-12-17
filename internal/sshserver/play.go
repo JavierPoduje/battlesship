@@ -1,10 +1,12 @@
 package sshserver
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"io"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -205,6 +207,18 @@ func (s *Server) login(sess ssh.Session, arg string) error {
 	case owner == "" && !known:
 		return errors.New("this key has no account yet: run `ssh battlesship.com`, press c to create one, then run this again")
 	}
+	// Someone could send a player their own code ("run this for a bonus"):
+	// say what the code does and wait for a yes before it does it.
+	if owner != "" {
+		wish.Println(sess, "This adds this SSH key to the account "+ownerHandle+": the key will sign in as "+ownerHandle+".")
+	} else {
+		wish.Println(sess, "This signs a browser in as "+handle+", with full access to your account.")
+	}
+	wish.Print(sess, "Only continue for a code you just made yourself on battlesship.com. Type yes to continue: ")
+	if !confirmed(ctx, sess) {
+		wish.Println(sess)
+		return errors.New("cancelled: nothing changed")
+	}
 	c, err := s.cfg.Accounts.ConsumeLinkCode(ctx, code, store.WebToSSH)
 	if err != nil {
 		return errors.New("that code has expired or was already used: make a new one in the browser")
@@ -222,4 +236,21 @@ func (s *Server) login(sess ssh.Session, arg string) error {
 	}
 	wish.Println(sess, "Signed in as "+handle+". Your browser will catch up in a moment.")
 	return nil
+}
+
+// confirmed reads one line from the player and reports whether it was
+// "yes". No answer within a minute, or a closed input, is a no.
+func confirmed(ctx context.Context, r io.Reader) bool {
+	line := make(chan string, 1)
+	go func() {
+		s, _ := bufio.NewReader(io.LimitReader(r, 64)).ReadString('\n')
+		line <- s
+	}()
+	select {
+	case s := <-line:
+		return strings.EqualFold(strings.TrimSpace(s), "yes")
+	case <-time.After(time.Minute):
+	case <-ctx.Done():
+	}
+	return false
 }

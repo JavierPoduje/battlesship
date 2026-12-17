@@ -162,6 +162,7 @@ func command(addr string, signer gossh.Signer, cmd string) (string, error) {
 		return "", err
 	}
 	defer func() { _ = sess.Close() }()
+	sess.Stdin = strings.NewReader("yes\n") // login asks before it acts
 	out, err := sess.CombinedOutput(cmd)
 	if err != nil && len(out) > 0 { // the server's message says more than the exit status
 		err = errors.New(strings.TrimSpace(string(out)))
