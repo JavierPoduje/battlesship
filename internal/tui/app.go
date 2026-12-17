@@ -808,7 +808,8 @@ func (a *App) helpView(w int) block {
 	for len(keys) < len(how) {
 		keys = append(keys, "")
 	}
-	return indent(2, beside(1, t.panel(design.Copy.HelpTitle(), how, 38), t.panel(design.Copy.HelpKeysTitle(), keys, w-4-39)))
+	by := " " + mist.Render(design.Copy.AppMadeBy()+" "+design.Copy.AppAuthor()+" · "+design.Copy.AppAuthorSite())
+	return indent(2, below(beside(1, t.panel(design.Copy.HelpTitle(), how, 38), t.panel(design.Copy.HelpKeysTitle(), keys, w-4-39)), text(w-4, "", by)))
 }
 
 // asciiText swaps the non-ASCII runes copy uses, one cell for one cell so
