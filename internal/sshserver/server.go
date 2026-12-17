@@ -222,6 +222,7 @@ func help() string {
 	return strings.Join([]string{
 		design.Copy.AppName() + " · " + design.Copy.AppTagline(),
 		design.Copy.AppMadeBy() + " " + design.Copy.AppAuthor() + " · " + design.Copy.AppAuthorSite(),
+		design.Copy.AppReportAsk(design.Copy.AppReportAddress()),
 		"",
 		"  " + design.Copy.AppSshCommand() + "            play (needs a terminal: ssh -t)",
 		"  " + design.Copy.AppSshCommand() + " ascii      play with plain ASCII glyphs",

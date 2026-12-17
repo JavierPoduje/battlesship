@@ -1,0 +1,26 @@
+name: Report a problem
+description: Something broke or looked wrong while playing.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where were you playing?
+      placeholder: browser or terminal (and which one, if you know)
+  - type: input
+    id: link
+    attributes:
+      label: Page or game
+      description: Filled in for you when you come from battlesship.com/report.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Filled in for you.
