@@ -114,6 +114,9 @@ type Param = string | number;
 
 /** Every shared user-facing string. Placeholders are typed parameters. */
 export const copy = {
+  appAuthor: "Javier Poduje",
+  appAuthorSite: "javierpoduje.com",
+  appMadeBy: "Made by",
   appName: "battlesship",
   appNotAffiliated: "Not affiliated with Hasbro.",
   appSshCommand: "ssh battlesship.com",
