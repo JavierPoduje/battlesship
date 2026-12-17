@@ -169,6 +169,11 @@ func (copyTable) AppAuthorSite() string {
 	return "javierpoduje.com"
 }
 
+// AppCrashed is "app.crashed".
+func (copyTable) AppCrashed() string {
+	return "Something went wrong on this page."
+}
+
 // AppMadeBy is "app.madeBy".
 func (copyTable) AppMadeBy() string {
 	return "Made by"
@@ -182,6 +187,21 @@ func (copyTable) AppName() string {
 // AppNotAffiliated is "app.notAffiliated".
 func (copyTable) AppNotAffiliated() string {
 	return "Not affiliated with Hasbro."
+}
+
+// AppReport is "app.report".
+func (copyTable) AppReport() string {
+	return "Report a problem"
+}
+
+// AppReportAddress is "app.reportAddress".
+func (copyTable) AppReportAddress() string {
+	return "battlesship.com/report"
+}
+
+// AppReportAsk is "app.reportAsk".
+func (copyTable) AppReportAsk(address string) string {
+	return "Something wrong? Tell us at " + address
 }
 
 // AppSshCommand is "app.sshCommand".

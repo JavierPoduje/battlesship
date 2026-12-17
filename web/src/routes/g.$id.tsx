@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Board, type Look } from "../components/Board";
 import { Header } from "../components/Header";
 import { Panel } from "../components/Panel";
+import { ReportLink } from "../components/ReportLink";
 import { copy, unicodeGlyphs as g } from "../design/tokens.gen";
 import { api } from "../lib/api";
 import { type Cell, cellName, shipCells } from "../lib/fleet";
@@ -47,6 +48,9 @@ function ReplayPage() {
 				<Header />
 				<Panel title={copy.replayTitle} className={styles.card}>
 					<p>{q.error.message}</p>
+					<p>
+						<ReportLink />
+					</p>
 				</Panel>
 			</main>
 		);

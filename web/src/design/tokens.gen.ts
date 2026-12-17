@@ -116,9 +116,13 @@ type Param = string | number;
 export const copy = {
   appAuthor: "Javier Poduje",
   appAuthorSite: "javierpoduje.com",
+  appCrashed: "Something went wrong on this page.",
   appMadeBy: "Made by",
   appName: "battlesship",
   appNotAffiliated: "Not affiliated with Hasbro.",
+  appReport: "Report a problem",
+  appReportAddress: "battlesship.com/report",
+  appReportAsk: (p: { address: Param }) => `Something wrong? Tell us at ${p.address}`,
   appSshCommand: "ssh battlesship.com",
   appTagline: "Naval battle for two. Play in your browser or your terminal.",
   boardEnemy: "Enemy waters",

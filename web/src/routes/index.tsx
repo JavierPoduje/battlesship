@@ -4,6 +4,7 @@ import { Board } from "../components/Board";
 import { CopyCommand } from "../components/CopyCommand";
 import { LiveGames, Ticker, watchLook } from "../components/Live";
 import { Panel } from "../components/Panel";
+import { ReportLink } from "../components/ReportLink";
 import { Sea } from "../components/Sea";
 import { Wordmark } from "../components/Wordmark";
 import { copy, unicodeGlyphs as g } from "../design/tokens.gen";
@@ -74,7 +75,7 @@ function Splash() {
 
 			<footer className={styles.footer}>
 				{copy.appMadeBy} <a href={`https://${copy.appAuthorSite}`}>{copy.appAuthor}</a> ·{" "}
-				{copy.appNotAffiliated} · <Link to="/status">{copy.statusLink}</Link>
+				{copy.appNotAffiliated} · <Link to="/status">{copy.statusLink}</Link> · <ReportLink />
 			</footer>
 		</main>
 	);
