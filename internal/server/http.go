@@ -76,6 +76,7 @@ func New(cfg Config) *Server {
 		ping = p.Ping
 	}
 	statusRoute(mux, cfg.Version, ping, presence)
+	reportRoute(mux, cfg.Version, cfg.PublicURL)
 	mux.Handle("GET /", spa(cfg.Static, cfg.PublicURL))
 
 	return &Server{
