@@ -248,7 +248,7 @@ func (s *Server) logSessions() wish.Middleware {
 				"remote", remoteIP(sess.RemoteAddr()),
 				"client", sess.Context().ClientVersion(),
 				"pty", pty,
-				"command", strings.Join(sess.Command(), " "),
+				"command", logged(sess.Command()),
 			}
 			if key := sess.PublicKey(); key != nil {
 				attrs = append(attrs, "key", gossh.FingerprintSHA256(key))
@@ -279,4 +279,13 @@ func sessionSeed(sess ssh.Session) uint64 {
 	h := fnv.New64a()
 	_, _ = h.Write([]byte(sess.Context().SessionID()))
 	return h.Sum64()
+}
+
+// logged is a command as the log shows it: a sign-in code is a secret for
+// its two minutes, so login keeps only its name.
+func logged(cmd []string) string {
+	if len(cmd) > 0 && cmd[0] == "login" {
+		return "login"
+	}
+	return strings.Join(cmd, " ")
 }
