@@ -73,6 +73,7 @@ function Splash() {
 			</div>
 
 			<footer className={styles.footer}>
+				{copy.appMadeBy} <a href={`https://${copy.appAuthorSite}`}>{copy.appAuthor}</a> ·{" "}
 				{copy.appNotAffiliated} · <Link to="/status">{copy.statusLink}</Link>
 			</footer>
 		</main>
