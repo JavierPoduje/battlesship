@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -46,7 +47,10 @@ func webGuest(w http.ResponseWriter, r *http.Request) proto.Identity {
 	h := fnv.New64a()
 	_, _ = h.Write([]byte(token))
 	n := h.Sum64()
-	return proto.Identity{ID: "guest:web:" + token, Label: fmt.Sprintf("guest-%04d", n%10000), Guest: true}
+	// The id is stored with every game, so it is a hash: the cookie itself
+	// never leaves the browser and this check.
+	sum := sha256.Sum256([]byte(token))
+	return proto.Identity{ID: "guest:web:" + hex.EncodeToString(sum[:16]), Label: fmt.Sprintf("guest-%04d", n%10000), Guest: true}
 }
 
 // kickGrace lets a kicked client read why before its connection closes.
