@@ -159,6 +159,21 @@ var Copy copyTable
 
 type copyTable struct{}
 
+// AppAuthor is "app.author".
+func (copyTable) AppAuthor() string {
+	return "Javier Poduje"
+}
+
+// AppAuthorSite is "app.authorSite".
+func (copyTable) AppAuthorSite() string {
+	return "javierpoduje.com"
+}
+
+// AppMadeBy is "app.madeBy".
+func (copyTable) AppMadeBy() string {
+	return "Made by"
+}
+
 // AppName is "app.name".
 func (copyTable) AppName() string {
 	return "battlesship"
