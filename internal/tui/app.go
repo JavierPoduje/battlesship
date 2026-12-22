@@ -792,7 +792,10 @@ func (a *App) helpView(w int) block {
 	for k := range game.Kind(game.NumKinds) {
 		how = append(how, " "+fit(foam.Render(shipName(k)), 13)+foam.Render(strings.TrimSpace(strings.Repeat(g.Ship+" ", k.Len()))))
 	}
-	how = append(how, "", " "+mist.Render(design.Copy.HelpClassic()), " "+mist.Render(design.Copy.HelpSalvo()), " "+mist.Render(design.Copy.HelpClock()))
+	how = append(how, " "+mist.Render(design.Copy.HelpTouch()), "")
+	for _, l := range []string{design.Copy.HelpClassic(), design.Copy.HelpSalvo(), design.Copy.HelpNoExtra(), design.Copy.HelpClock(), design.Copy.HelpEnd(), design.Copy.HelpRanked()} {
+		how = append(how, " "+mist.Render(l))
+	}
 	key := func(k, label string) string { return " " + fit(t.Fg(design.Sonar).Render(k), 14) + foam.Render(label) }
 	keys := []string{
 		key(t.keyName("←↑→↓")+" / hjkl", design.Copy.HelpKeyAim()),

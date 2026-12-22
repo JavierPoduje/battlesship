@@ -4,8 +4,6 @@
                                                                                                                         
                                                                                                                         
                                                                                                                         
-                                                                                                                        
-                                                                                                                        
                      battlesship                                          ● 412 online  ≈ 37 at sea                     
                                                                                                                         
                       ╭─ How to play ──────────────────────╮ ╭─ Keys ────────────────────────────╮                      
@@ -16,18 +14,20 @@
                       │ Cruiser      ■ ■ ■                 │ │ tab / t       mode · clock        │                      
                       │ Submarine    ■ ■ ■                 │ │ ?             help                │                      
                       │ Destroyer    ■ ■                   │ │ esc / q       back · quit         │                      
-                      │                                    │ │                                   │                      
-                      │ Classic: one shot per turn.        │ │ Mouse works too: click to fire.   │                      
+                      │ Ships may touch, never overlap.    │ │                                   │                      
+                      │                                    │ │ Mouse works too: click to fire.   │                      
+                      │ Classic: one shot per turn.        │ │                                   │                      
                       │ Salvo: one shot per ship afloat.   │ │                                   │                      
+                      │ A hit does not earn another shot.  │ │                                   │                      
                       │ Your clock only runs on your turn. │ │                                   │                      
+                      │ Quit or run out of time: you lose. │ │                                   │                      
+                      │ Only ranked games change ratings.  │ │                                   │                      
                       ╰────────────────────────────────────╯ ╰───────────────────────────────────╯                      
                                                                                                                         
                        Made by Javier Poduje · javierpoduje.com                                                         
                        Something wrong? Tell us at battlesship.com/report                                               
                       Welcome back, kestrel.                                                                            
                      esc back                                                                                           
-                                                                                                                        
-                                                                                                                        
                                                                                                                         
                                                                                                                         
                                                                                                                         
