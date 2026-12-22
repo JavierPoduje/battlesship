@@ -39,3 +39,11 @@ test("the status page shows the version and the database", async ({ page }) => {
 	await expect(page.getByRole("row", { name: /version/ })).toContainText("dev");
 	await expect(page.getByRole("row", { name: /database/ })).toContainText("ok");
 });
+
+test("the footer leads to the rules", async ({ page }) => {
+	await page.goto("/");
+	await page.getByRole("link", { name: "How to play" }).click();
+	await expect(page).toHaveURL(/\/rules$/);
+	await expect(page.getByText("Sink all five enemy ships first.")).toBeVisible();
+	await expect(page.getByText("A hit does not earn another shot.")).toBeVisible();
+});

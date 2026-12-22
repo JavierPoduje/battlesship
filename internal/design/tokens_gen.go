@@ -444,6 +444,11 @@ func (copyTable) HelpClock() string {
 	return "Your clock only runs on your turn."
 }
 
+// HelpEnd is "help.end".
+func (copyTable) HelpEnd() string {
+	return "Quit or run out of time: you lose."
+}
+
 // HelpGoal is "help.goal".
 func (copyTable) HelpGoal() string {
 	return "Sink all five enemy ships first."
@@ -474,9 +479,24 @@ func (copyTable) HelpKeysTitle() string {
 	return "Keys"
 }
 
+// HelpLink is "help.link".
+func (copyTable) HelpLink() string {
+	return "How to play"
+}
+
 // HelpMouse is "help.mouse".
 func (copyTable) HelpMouse() string {
 	return "Mouse works too: click to fire."
+}
+
+// HelpNoExtra is "help.noExtra".
+func (copyTable) HelpNoExtra() string {
+	return "A hit does not earn another shot."
+}
+
+// HelpRanked is "help.ranked".
+func (copyTable) HelpRanked() string {
+	return "Only ranked games change ratings."
 }
 
 // HelpSalvo is "help.salvo".
@@ -487,6 +507,11 @@ func (copyTable) HelpSalvo() string {
 // HelpTitle is "help.title".
 func (copyTable) HelpTitle() string {
 	return "How to play"
+}
+
+// HelpTouch is "help.touch".
+func (copyTable) HelpTouch() string {
+	return "Ships may touch, never overlap."
 }
 
 // KeysAim is "keys.aim".

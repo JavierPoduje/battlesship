@@ -124,6 +124,9 @@ function Menu({ st }: { st: State }) {
 							<button type="button" onClick={() => void go({ to: "/top", search: { pool: mode } })}>
 								{copy.menuLeaderboard}
 							</button>
+							<button type="button" onClick={() => void go({ to: "/rules" })}>
+								{copy.helpLink}
+							</button>
 							{st.me && !st.me.guest && (
 								<button
 									type="button"
