@@ -29,6 +29,7 @@ function Splash() {
 						<Wordmark />
 					</h1>
 					<p className={styles.tagline}>{copy.appTagline}</p>
+					<p className={styles.about}>{copy.appAbout}</p>
 					<div className={styles.ways}>
 						<Link to="/play" className={styles.play}>
 							Play now

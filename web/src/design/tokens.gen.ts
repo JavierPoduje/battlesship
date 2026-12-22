@@ -114,6 +114,7 @@ type Param = string | number;
 
 /** Every shared user-facing string. Placeholders are typed parameters. */
 export const copy = {
+  appAbout: "A free multiplayer sea battle game. Sink your opponent's fleet before they sink yours: play friends or bots, ranked or casual, with replays and a leaderboard. No download, no signup.",
   appAuthor: "Javier Poduje",
   appAuthorSite: "javierpoduje.com",
   appCrashed: "Something went wrong on this page.",

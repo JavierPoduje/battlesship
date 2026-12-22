@@ -2,6 +2,7 @@
   "$comment": "Every user-facing string shared by the terminal and the web. Placeholders use {name}. `make gen` emits Go and TS. Keep the voice: terse, nautical, a little dry.",
   "app.name": "battlesship",
   "app.tagline": "Naval battle for two. Play in your browser or your terminal.",
+  "app.about": "A free multiplayer sea battle game. Sink your opponent's fleet before they sink yours: play friends or bots, ranked or casual, with replays and a leaderboard. No download, no signup.",
   "app.sshCommand": "ssh battlesship.com",
   "app.notAffiliated": "Not affiliated with Hasbro.",
   "app.madeBy": "Made by",
