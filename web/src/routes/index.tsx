@@ -59,8 +59,13 @@ function Splash() {
 						</p>
 					</Panel>
 				) : (
-					<Panel title={copy.boardEnemy} className={styles.board}>
+					// Same title and (invisible) captions as the exhibition, so the swap does not shift the page.
+					<Panel title={copy.liveExhibitionTitle} className={styles.board}>
 						<Sea />
+						<div aria-hidden="true" style={{ visibility: "hidden" }}>
+							<p className={styles.caption}>Kraken vs Sonar</p>
+							<p className={styles.caption}>{copy.liveHeat({ name: "Sonar" })}</p>
+						</div>
 					</Panel>
 				)}
 			</div>
