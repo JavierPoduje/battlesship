@@ -159,6 +159,11 @@ var Copy copyTable
 
 type copyTable struct{}
 
+// AppAbout is "app.about".
+func (copyTable) AppAbout() string {
+	return "A free multiplayer sea battle game. Sink your opponent's fleet before they sink yours: play friends or bots, ranked or casual, with replays and a leaderboard. No download, no signup."
+}
+
 // AppAuthor is "app.author".
 func (copyTable) AppAuthor() string {
 	return "Javier Poduje"
